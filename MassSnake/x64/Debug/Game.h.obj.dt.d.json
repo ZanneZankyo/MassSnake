@@ -1,0 +1,16 @@
+{
+    "Version": "1.2",
+    "Data": {
+        "Source": "d:\\dev\\masssnake\\source\\game.h",
+        "ProvidedModule": "",
+        "Includes": [
+            "d:\\dev\\masssnake\\source\\masssnake.h",
+            "d:\\dev\\zankyoengine\\source\\enginecore.h",
+            "d:\\dev\\zankyoengine\\source\\engine\\types.h",
+            "d:\\dev\\zankyoengine\\source\\engine\\defines.h",
+            "d:\\dev\\zankyoengine\\source\\math\\vector.h"
+        ],
+        "ImportedModules": [],
+        "ImportedHeaderUnits": []
+    }
+}

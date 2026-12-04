@@ -1,0 +1,12 @@
+{
+    "Version": "1.2",
+    "Data": {
+        "Source": "d:\\dev\\masssnake\\engine\\engine.h",
+        "ProvidedModule": "",
+        "Includes": [
+            "d:\\dev\\masssnake\\engine\\types\\types.h"
+        ],
+        "ImportedModules": [],
+        "ImportedHeaderUnits": []
+    }
+}

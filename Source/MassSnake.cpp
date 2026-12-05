@@ -53,9 +53,9 @@ void SnakePool::InitEntities()
 	SnakePositions = new Vector3f[SnakeCount];
 	for (int i = 0; i < SnakeCount; ++i)
 	{
-		SnakePositions[i].X = MathLibrary::RandomFloat(0, PoolSizeX);
-		SnakePositions[i].Y = MathLibrary::RandomFloat(0, PoolSizeX);
-		SnakePositions[i].Z = MathLibrary::RandomFloat(100, 200);
+		SnakePositions[i].X = MathLibrary::RandomFloat(0.f, static_cast<float>(PoolSizeX));
+		SnakePositions[i].Y = MathLibrary::RandomFloat(0.f, static_cast<float>(PoolSizeY));
+		SnakePositions[i].Z = MathLibrary::RandomFloat(100.f, 200.f);
 	}
 
 	SnakeDirections = new Vector3f[SnakeCount];

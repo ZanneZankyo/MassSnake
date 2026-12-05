@@ -1,45 +1,12 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Engine">
-      <UniqueIdentifier>{8ddb64cf-f83c-424c-a8e2-58c94c3d3a8d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Game">
-      <UniqueIdentifier>{7c658457-9656-4b9a-8678-532ab9702a94}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Engine\Math">
-      <UniqueIdentifier>{40db357b-241f-4014-9344-9043d1231f44}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Engine\Types">
-      <UniqueIdentifier>{5698d8fe-8c48-4494-ac94-d40a32636546}</UniqueIdentifier>
-    </Filter>
+    <ClCompile Include="Source\main.cpp" />
+    <ClCompile Include="Source\Game.cpp" />
+    <ClCompile Include="Source\MassSnake.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="main.cpp">
-      <Filter>Game</Filter>
-    </ClCompile>
-    <ClCompile Include="Game\MassSnake.cpp">
-      <Filter>Game</Filter>
-    </ClCompile>
-    <ClCompile Include="Engine\Math\Vector.cpp">
-      <Filter>Engine\Math</Filter>
-    </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="Game\MassSnake.h">
-      <Filter>Game</Filter>
-    </ClInclude>
-    <ClInclude Include="Engine\Math\Vector.h">
-      <Filter>Engine\Math</Filter>
-    </ClInclude>
-    <ClInclude Include="Engine\Types\Types.h">
-      <Filter>Engine\Types</Filter>
-    </ClInclude>
-    <ClInclude Include="Engine\Math\Matrix.h">
-      <Filter>Engine\Math</Filter>
-    </ClInclude>
-    <ClInclude Include="Engine\Engine.h">
-      <Filter>Engine</Filter>
-    </ClInclude>
+    <ClInclude Include="Source\Game.h" />
+    <ClInclude Include="Source\MassSnake.h" />
   </ItemGroup>
 </Project>

@@ -12,5 +12,6 @@ public:
 	bool IsRunning();
 
 private:
-	SnakePool* Pool;
+	SnakePool* Pool = nullptr;
+	bool IsGameRunning = true;
 };

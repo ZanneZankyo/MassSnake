@@ -20,3 +20,8 @@ void Game::Update()
 {
 	Time::Update();
 }
+
+bool Game::IsRunning()
+{
+	return IsGameRunning;
+}

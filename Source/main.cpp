@@ -11,7 +11,7 @@ int WINAPI wWinMain(
     _In_ int nCmdShow
 )
 {
-    WindowsApplication application;
+    WindowsApplication application("MassSnake");
     application.Run([] {
         Game game;
         game.Run();

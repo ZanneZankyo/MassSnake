@@ -1,5 +1,5 @@
 #include "MassSnake.h"
-#include "Math/MathLibrary.h"
+#include "Math/Math.h"
 #include "Engine/Memory.h"
 #include "Engine/Time.h"
 
@@ -53,17 +53,17 @@ void SnakePool::InitEntities()
 	SnakePositions = new Vector3f[SnakeCount];
 	for (int i = 0; i < SnakeCount; ++i)
 	{
-		SnakePositions[i].X = MathLibrary::RandomFloat(0.f, static_cast<float>(PoolSizeX));
-		SnakePositions[i].Y = MathLibrary::RandomFloat(0.f, static_cast<float>(PoolSizeY));
-		SnakePositions[i].Z = MathLibrary::RandomFloat(100.f, 200.f);
+		SnakePositions[i].X = Math::RandomFloat(0.f, static_cast<float>(PoolSizeX));
+		SnakePositions[i].Y = Math::RandomFloat(0.f, static_cast<float>(PoolSizeY));
+		SnakePositions[i].Z = Math::RandomFloat(100.f, 200.f);
 	}
 
 	SnakeDirections = new Vector3f[SnakeCount];
 	for (int i = 0; i < SnakeCount; ++i)
 	{
-		float initialDegree = MathLibrary::RandomFloat(0, 360);
-		SnakeDirections[i].X = MathLibrary::CosDegree(initialDegree);
-		SnakeDirections[i].Y = MathLibrary::SinDegree(initialDegree);
+		float initialDegree = Math::RandomFloat(0, 360);
+		SnakeDirections[i].X = Math::CosDegree(initialDegree);
+		SnakeDirections[i].Y = Math::SinDegree(initialDegree);
 		SnakeDirections[i].Z = 0.f;
 	}
 

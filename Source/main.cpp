@@ -2,8 +2,6 @@
 #include "Game.h"
 #include "Platform/Windows/WindowsApplication.h"
 
-#include <Windows.h>
-
 int WINAPI wWinMain(
     _In_ HINSTANCE hInstance,
     _In_opt_ HINSTANCE hPrevInstance,

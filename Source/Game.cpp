@@ -1,5 +1,6 @@
 #include "Game.h"
 #include "Engine/Time.h"
+#include "Renderer/Renderer.h"
 
 void Game::Run()
 {
@@ -7,6 +8,7 @@ void Game::Run()
 	while (IsRunning())
 	{
 		Update();
+		Render();
 	}
 }
 
@@ -19,6 +21,11 @@ void Game::Initialize()
 void Game::Update()
 {
 	Time::Update();
+}
+
+void Game::Render()
+{
+	Renderer.Render();
 }
 
 bool Game::IsRunning()

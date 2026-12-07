@@ -86,23 +86,27 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <IncludePath>$(SolutionDir)..\ZankyoEngine\Source;$(SolutionDir)</IncludePath>
-    <OutDir>$(SolutionDir)$(SolutionName)\Binary\$(Platform)\$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)$(SolutionName)\</OutDir>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>$(ProjectName)_$(Configuration)$(Platform)</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <IncludePath>$(SolutionDir)..\ZankyoEngine\Source;$(SolutionDir)</IncludePath>
-    <OutDir>$(SolutionDir)$(SolutionName)\Binary\$(Platform)\$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)$(SolutionName)\</OutDir>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>$(ProjectName)_$(Configuration)$(Platform)</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <IncludePath>$(SolutionDir)..\ZankyoEngine\Source;$(SolutionDir)</IncludePath>
-    <OutDir>$(SolutionDir)$(SolutionName)\Binary\$(Platform)\$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)$(SolutionName)\</OutDir>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>$(ProjectName)_$(Configuration)$(Platform)</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <IncludePath>$(SolutionDir)..\ZankyoEngine\Source;$(SolutionDir)</IncludePath>
-    <OutDir>$(SolutionDir)$(SolutionName)\Binary\$(Platform)\$(Configuration)\</OutDir>
+    <OutDir>$(SolutionDir)$(SolutionName)\</OutDir>
     <IntDir>Temp\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>$(ProjectName)_$(Configuration)$(Platform)</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
@@ -115,7 +119,9 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>$(VULKAN_SDK)\Lib\vulkan-1.lib;$(SolutionDir)Binary\$(Platform)\$(Configuration)\ZankyoEngine.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(VULKAN_SDK)\Lib\vulkan-1.lib;$(SolutionDir)Lib\$(Platform)\$(Configuration)\ZankyoEngine.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <ProgramDatabaseFile>$(SolutionDir)Temp\$(Platform)\$(Configuration)\$(TargetName).pdb</ProgramDatabaseFile>
+      <OutputFile>$(OutDir)$(TargetName)$(TargetExt)</OutputFile>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
@@ -134,7 +140,9 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>$(VULKAN_SDK)\Lib\vulkan-1.lib;$(SolutionDir)Binary\$(Platform)\$(Configuration)\ZankyoEngine.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(VULKAN_SDK)\Lib\vulkan-1.lib;$(SolutionDir)Lib\$(Platform)\$(Configuration)\ZankyoEngine.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <ProgramDatabaseFile>$(SolutionDir)Temp\$(Platform)\$(Configuration)\$(TargetName).pdb</ProgramDatabaseFile>
+      <OutputFile>$(OutDir)$(TargetName)$(TargetExt)</OutputFile>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
@@ -151,7 +159,9 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>$(VULKAN_SDK)\Lib\vulkan-1.lib;$(SolutionDir)Binary\$(Platform)\$(Configuration)\ZankyoEngine.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(VULKAN_SDK)\Lib\vulkan-1.lib;$(SolutionDir)Lib\$(Platform)\$(Configuration)\ZankyoEngine.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <ProgramDatabaseFile>$(SolutionDir)Temp\$(Platform)\$(Configuration)\$(TargetName).pdb</ProgramDatabaseFile>
+      <OutputFile>$(OutDir)$(TargetName)$(TargetExt)</OutputFile>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
@@ -170,7 +180,9 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>$(VULKAN_SDK)\Lib\vulkan-1.lib;$(SolutionDir)Binary\$(Platform)\$(Configuration)\ZankyoEngine.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(VULKAN_SDK)\Lib\vulkan-1.lib;$(SolutionDir)Lib\$(Platform)\$(Configuration)\ZankyoEngine.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <ProgramDatabaseFile>$(SolutionDir)Temp\$(Platform)\$(Configuration)\$(TargetName).pdb</ProgramDatabaseFile>
+      <OutputFile>$(OutDir)$(TargetName)$(TargetExt)</OutputFile>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>

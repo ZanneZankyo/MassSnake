@@ -1,5 +1,6 @@
 #include "Game.h"
 #include "Engine/Time.h"
+#include "Platform/Application.h"
 #include "Renderer/Renderer.h"
 
 void Game::Run()
@@ -7,8 +8,13 @@ void Game::Run()
 	Initialize();
 	while (IsRunning())
 	{
-		Update();
-		Render();
+		Application* app = Application::GetInstance();
+		app->RunMessagePump();
+		if (app->IsOpen())
+		{
+			Update();
+			Render();
+		}
 	}
 }
 
@@ -25,10 +31,11 @@ void Game::Update()
 
 void Game::Render()
 {
+	Triangle.Render();
 	Renderer.Render();
 }
 
-bool Game::IsRunning()
+bool Game::IsRunning() const
 {
-	return IsGameRunning;
+	return IsGameRunning && Application::GetInstance()->IsOpen();
 }

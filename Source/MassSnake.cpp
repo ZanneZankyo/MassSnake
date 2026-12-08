@@ -53,18 +53,18 @@ void SnakePool::InitEntities()
 	SnakePositions = new Vector3f[SnakeCount];
 	for (int i = 0; i < SnakeCount; ++i)
 	{
-		SnakePositions[i].X = Math::RandomFloat(0.f, static_cast<float>(PoolSizeX));
-		SnakePositions[i].Y = Math::RandomFloat(0.f, static_cast<float>(PoolSizeY));
-		SnakePositions[i].Z = Math::RandomFloat(100.f, 200.f);
+		SnakePositions[i].x = Math::RandomFloat(0.f, static_cast<float>(PoolSizeX));
+		SnakePositions[i].y = Math::RandomFloat(0.f, static_cast<float>(PoolSizeY));
+		SnakePositions[i].z = Math::RandomFloat(100.f, 200.f);
 	}
 
 	SnakeDirections = new Vector3f[SnakeCount];
 	for (int i = 0; i < SnakeCount; ++i)
 	{
 		float initialDegree = Math::RandomFloat(0, 360);
-		SnakeDirections[i].X = Math::CosDegree(initialDegree);
-		SnakeDirections[i].Y = Math::SinDegree(initialDegree);
-		SnakeDirections[i].Z = 0.f;
+		SnakeDirections[i].x = Math::CosDegree(initialDegree);
+		SnakeDirections[i].y = Math::SinDegree(initialDegree);
+		SnakeDirections[i].z = 0.f;
 	}
 
 	PrevIndices = new int[SnakeCount];

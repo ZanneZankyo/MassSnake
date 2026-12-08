@@ -1,5 +1,6 @@
 #pragma once
 
+#include "FirstTriangle.h"
 #include "MassSnake.h"
 #include "Renderer/Renderer.h"
 
@@ -12,10 +13,11 @@ public:
 	void Update();
 	void Render();
 	void CleanUp();
-	bool IsRunning();
+	bool IsRunning() const;
 
 private:
 	SnakePool* Pool = nullptr;
 	bool IsGameRunning = true;
+	FirstTriangle Triangle;
 	Renderer Renderer;
 };

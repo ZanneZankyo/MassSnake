@@ -11,7 +11,7 @@ SnakePool::SnakePool(int snakeCount, int poolSizeX, int poolSizeY)
 	: SnakeCount(snakeCount), PoolSizeX(poolSizeX), PoolSizeY(poolSizeY)
 {
 	SnakeSpeed = static_cast<float>(std::hypot(PoolSizeX, PoolSizeY)) * 0.1f;
-	SnakeSize = PoolSizeX * PoolSizeY / static_cast<float>(SnakeCount) * 0.1f;
+	//SnakeSize = PoolSizeX * PoolSizeY / static_cast<float>(SnakeCount) * 0.1f;
 	Initialize();
 }
 
@@ -20,9 +20,13 @@ SnakePool::~SnakePool()
 
 void SnakePool::Update(float deltaSeconds)
 {
-	RetargetSnakes();
-	MoveSnakes(deltaSeconds);
-	RebuildGrids();
+	if (ConnectedSnakeCount < SnakeCount - 1)
+	{
+		RetargetSnakes();
+		MoveSnakes(deltaSeconds);
+		RebuildGrids();
+	}
+
 	UpdateRenderingResources();
 }
 
@@ -62,14 +66,9 @@ int SnakePool::GetCellIndex(const Vector3f& position) const
 
 int SnakePool::GetSnakeHeadIndex(int snakeIndex)
 {
-	while (PrevIndices[snakeIndex] != INDEX_NONE)
+	while (SnakeStatuses[snakeIndex] == SnakeStatus::Connected && PrevIndices[snakeIndex] != INDEX_NONE)
 	{
-		int prevIndex = PrevIndices[snakeIndex];
-		if (NextIndices[prevIndex] == INDEX_NONE)
-		{
-			break;
-		}
-		snakeIndex = prevIndex;
+		snakeIndex = PrevIndices[snakeIndex];
 	}
 	return snakeIndex;
 }
@@ -187,6 +186,13 @@ void SnakePool::RebuildGrids()
 
 void SnakePool::RetargetSnakes()
 {
+	for (int thisSnakeIndex = 0; thisSnakeIndex < SnakeCount; ++thisSnakeIndex)
+	{
+		if (SnakeStatuses[thisSnakeIndex] != SnakeStatus::Connected)
+		{
+			PrevIndices[thisSnakeIndex] = INDEX_NONE;
+		}
+	}
 	for (int thisSnakeIndex = 0; thisSnakeIndex < SnakeCount; ++thisSnakeIndex)
 	{
 		if (SnakeStatuses[thisSnakeIndex] != SnakeStatus::Chasing)

@@ -16,7 +16,7 @@ enum class SnakeStatus : uint8
 class SnakePool
 {
 public:
-	SnakePool(int snakeCount = 1000, int poolSizeX = 100, int poolSizeY = 100);
+	SnakePool(int snakeCount = 10000, int poolSizeX = 1000, int poolSizeY = 1000);
 	~SnakePool();
 
 	void Update(float deltaSeconds);

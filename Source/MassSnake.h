@@ -1,9 +1,12 @@
 #pragma once
 
+#include <vector>
+
 #include "EngineCore.h"
 #include "Math/Vector.h"
+#include "Renderer/InstancedPrimitive.h"
 
-enum SnakeStatus : uint8
+enum class SnakeStatus : uint8
 {
 	Chasing,
 	Connected,
@@ -13,34 +16,64 @@ enum SnakeStatus : uint8
 class SnakePool
 {
 public:
-	SnakePool(int snakeCount = 10000, int poolSizeX = 1000, int poolSizeY = 1000);
+	SnakePool(int snakeCount = 1000, int poolSizeX = 100, int poolSizeY = 100);
 	~SnakePool();
 
 	void Update(float deltaSeconds);
+	void Render();
+	
+	bool IsValidGridPosition(const Vector2i& gridPosition) const;
+	Vector2i GetGridCoords(const Vector3f& position) const;
+	int GetCellIndex(const Vector2i& gridCoords) const;
+	int GetCellIndex(const Vector3f& position) const;
+	int GetSnakeHeadIndex(int snakeIndex);
+	bool IsSameSnake(const int snakeIndexA, const int snakeIndexB);
 private:
-	bool Initialize();
+	void Initialize();
 	void InitEntities();
-
+	void InitGrids();
+	void InitReneringResources();
+	void RebuildGrids();
+	void RetargetSnakes();
+	void MoveSnakes(float deltaSeconds);
+	void UpdateRenderingResources();
 private:
 
 	// Snake properties
-	Vector3f* SnakePositions = nullptr;
-	Vector3f* SnakeDirections = nullptr;
-	int* PrevIndices = nullptr;
-	int* NextIndices = nullptr;
-	SnakeStatus* Statuses = nullptr;
+	std::vector<Vector3f> SnakePositions;
+	std::vector<Vector3f> SnakeDirections;
+	std::vector<int> PrevIndices;
+	std::vector<int> NextIndices;
+	std::vector<SnakeStatus> SnakeStatuses;
 
 	// Pool properties
-	int SnakeCount;
-	int PoolSizeX;
-	int PoolSizeY;
+	int SnakeCount = 0;
+	int PoolSizeX = 0;
+	int PoolSizeY = 0;
+	float SnakeSpeed = 1.f;
+	float SnakeSize = 1.f;
+	int ConnectedSnakeCount = 0;
+	
+	// Cell properties
+	float CellSize = 0;
+	int CellCount = 0;
+	int GridSizeX = 0;
+	int GridSizeY = 0;
+	
+	std::vector<int> SnakeIndicesInCell;
+	std::vector<int> PointsInCell;
+	std::vector<int> CellStart;
+	
+	InstancedPrimitive SnakePrimitives;
+	
 };
 
 class MassSnake
 {
 public:
 	void Initialize();
-	void Update();
+	void Update(float deltaSeconds);
+	void Render();
 private:
-	SnakePool* Pool;
+	UniquePtr<SnakePool> Pool;
 };

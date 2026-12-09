@@ -20,19 +20,26 @@ void Game::Run()
 
 void Game::Initialize()
 {
-	Pool = new SnakePool();
+	Mass.Initialize();
+	
 	Time::Initialize();
 }
 
 void Game::Update()
 {
 	Time::Update();
+	Mass.Update(Time::GetDeltaSeconds());
 }
 
 void Game::Render()
 {
-	Triangle.Render();
+	Mass.Render();
+	
 	Renderer.Render();
+}
+
+void Game::CleanUp()
+{
 }
 
 bool Game::IsRunning() const

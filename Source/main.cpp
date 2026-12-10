@@ -10,9 +10,12 @@ int WINAPI wWinMain(
 )
 {
     WindowsApplication application("MassSnake");
+    Game game;
+    game.Run();
+    /*
     application.Run([] {
         Game game;
         game.Run();
-    });
+    });*/
     return 0;
 }

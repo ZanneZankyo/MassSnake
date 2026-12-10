@@ -5,13 +5,24 @@
 #include "Math/Math.h"
 #include "Engine/Time.h"
 #include "Math/Quaternion.h"
+#include "Renderer/RHI/RHICommandBuffer.h"
 #include "Renderer/RHI/RHIShaderModule.h"
 
 SnakePool::SnakePool(int snakeCount, int poolSizeX, int poolSizeY)
 	: SnakeCount(snakeCount), PoolSizeX(poolSizeX), PoolSizeY(poolSizeY)
 {
-	SnakeSpeed = static_cast<float>(std::hypot(PoolSizeX, PoolSizeY)) * 0.1f;
+	SnakeSpeed = static_cast<float>(std::hypot(PoolSizeX, PoolSizeY)) * 0.01f;
 	//SnakeSize = PoolSizeX * PoolSizeY / static_cast<float>(SnakeCount) * 0.1f;
+	Camera.Far = std::hypot(PoolSizeX, PoolSizeY) * 5.f;
+	Camera.Near = 0.5f;
+#if 0
+	Camera.ViewPosition = {PoolSizeX * 0.5f,PoolSizeY * 0.5f,std::max(poolSizeX, poolSizeY) * 0.5f};
+	Camera.ViewRotation = Quaternion::FromDirection(Vector3f(0.f,0.01f,-1.f).GetNormalized());
+#else
+	Camera.ViewPosition = {poolSizeX*0.1f,poolSizeY*0.1f,200.f};
+	Camera.ViewRotation = Quaternion::FromDirection(Vector3f(1.f,1.f,-1.f).GetNormalized());
+#endif
+	
 	Initialize();
 }
 
@@ -34,7 +45,9 @@ void SnakePool::Render()
 {
 	Renderer::GetInstance()->RegisterRenderCommand([this](Renderer& renderer, RHICommandBuffer& commandBuffer)
 	{
+		renderer.SetView(Camera);
 		renderer.SetFullScreenView();
+		renderer.DrawPrimitiveInstanced(FloorPrimitives);
 		renderer.DrawPrimitiveInstanced(SnakePrimitives);
 	});
 }
@@ -95,7 +108,7 @@ void SnakePool::InitEntities()
 	{
 		SnakePositions[i].x = Math::RandomFloat(0.f, static_cast<float>(PoolSizeX));
 		SnakePositions[i].y = Math::RandomFloat(0.f, static_cast<float>(PoolSizeY));
-		SnakePositions[i].z = 0.f;//Math::RandomFloat(100.f, 200.f); // TODO
+		SnakePositions[i].z = Math::RandomFloat(10.f, 200.f);
 	}
 
 	SnakeDirections.resize(SnakeCount);
@@ -133,21 +146,59 @@ void SnakePool::InitGrids()
 void SnakePool::InitReneringResources()
 {
 	RHIGraphicsPipelineDesc graphicsPipelineDesc;
-	std::string spvFilePath = "Shaders/Engine/Triangle.spv";
+	std::string spvFilePath = "Shaders/Engine/InstancedMeshes.spv";
 	graphicsPipelineDesc.VertexShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Vertex);
 	graphicsPipelineDesc.PixelShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Pixel);
 	graphicsPipelineDesc.Name = spvFilePath + spvFilePath;
-    
-	SnakePrimitives.SetVertices({{0.5f, 0.5f, 0.0f}, {0.5f, -0.5f, 0.0f}, {-0.5f, -0.5f, 0.0f}, {-0.5f, 0.5f, 0.0f}});
-	SnakePrimitives.SetIndices({0,1,2,0,2,3});
-	SnakePrimitives.SetColors({{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}});
+	graphicsPipelineDesc.DynamicStates.DepthStates = RHIDepthStates::ForOpaqueDraw();
+	
+	const std::vector<Vector3f> cubeVertices = {
+		{-0.5f, -0.5f, -0.5f},
+		{ 0.5f, -0.5f, -0.5f},
+		{ 0.5f,  0.5f, -0.5f},
+		{-0.5f,  0.5f, -0.5f},
+		{-0.5f, -0.5f,  0.5f},
+		{ 0.5f, -0.5f,  0.5f},
+		{ 0.5f,  0.5f,  0.5f},
+		{-0.5f,  0.5f,  0.5f}
+	};
+	const std::vector<uint32> cubeIndices = {
+		0, 4, 7, 0, 7, 3, // -X
+		1, 2, 6, 1, 6, 5, // +X
+		0, 1, 5, 0, 5, 4, // -Y
+		3, 7, 6, 3, 6, 2, // +Y
+		0, 3, 2, 0, 2, 1, // -Z
+		4, 5, 6, 4, 6, 7  // +Z
+	};
+	
+	SnakePrimitives.SetVertices(cubeVertices);
+	SnakePrimitives.SetIndices(cubeIndices);
+	
 	SnakePrimitives.SetGraphicsPipeline(graphicsPipelineDesc);
 	
 	SnakePrimitives.Reserve(SnakeCount);
 	for (const Vector3f& position : SnakePositions)
 	{
-		SnakePrimitives.AddInstance({position.x, position.y, 0.5f});
+		SnakePrimitives.AddInstance(position, XAxis, SnakeSize * 2.f);
 	}
+	
+	const float floorExtentX = static_cast<float>(PoolSizeX);
+	const float floorExtentY = static_cast<float>(PoolSizeY);
+	FloorPrimitives.SetVertices({
+		{floorExtentX, floorExtentY, 0.0f},
+		{floorExtentX, -floorExtentY, 0.0f},
+		{-floorExtentX, -floorExtentY, 0.0f},
+		{-floorExtentX, floorExtentY, 0.0f}
+	});
+	FloorPrimitives.SetIndices({0,1,2,0,2,3});
+	FloorPrimitives.SetColors({
+		{1.0f, 0.5f, 0.0f}, 
+		{0.5f, 1.0f, 0.0f}, 
+		{0.5f, 0.0f, 1.0f}, 
+		{0.5f, 1.0f, 0.5f}
+	});
+	FloorPrimitives.AddInstance({0.f,0.f,0.f});
+	FloorPrimitives.SetGraphicsPipeline(graphicsPipelineDesc);
 }
 
 void SnakePool::RebuildGrids()
@@ -299,7 +350,7 @@ void SnakePool::UpdateRenderingResources()
 	for (int thisSnakeIndex = 0; thisSnakeIndex < SnakeCount; ++thisSnakeIndex)
 	{
 		ShaderTypes::InstanceData& instanceData = SnakePrimitives.GetInstance(thisSnakeIndex);
-		instanceData.WorldPosition = {SnakePositions[thisSnakeIndex].x, SnakePositions[thisSnakeIndex].y, 0.5f}; // TODO:
+		instanceData.WorldPosition = SnakePositions[thisSnakeIndex];//{SnakePositions[thisSnakeIndex].x, SnakePositions[thisSnakeIndex].y, 0.5f}; // TODO:
 		instanceData.Quaternion = Quaternion::FromDirection(SnakeDirections[thisSnakeIndex]);
 	}
 	SnakePrimitives.MarkDirty();

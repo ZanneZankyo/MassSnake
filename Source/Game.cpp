@@ -1,4 +1,7 @@
 #include "Game.h"
+
+#include <iomanip>
+
 #include "Engine/Time.h"
 #include "Platform/Application.h"
 #include "Renderer/Renderer.h"
@@ -29,6 +32,8 @@ void Game::Update()
 {
 	Time::Update();
 	Mass.Update(Time::GetDeltaSeconds());
+	std::cout << std::fixed << std::setprecision(2) << "FrameTime:" << Time::GetDeltaSeconds() * 1000.f << "ms,";
+	std::cout << "FPS:" << 1.f / Time::GetDeltaSeconds() << std::endl;
 }
 
 void Game::Render()

@@ -65,7 +65,8 @@ private:
 	std::vector<int> CellStart;
 	
 	InstancedPrimitive SnakePrimitives;
-	
+	InstancedPrimitive FloorPrimitives;
+	View Camera;
 };
 
 class MassSnake

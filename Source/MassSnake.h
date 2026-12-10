@@ -44,6 +44,7 @@ private:
 	std::vector<Vector3f> SnakeDirections;
 	std::vector<int> PrevIndices;
 	std::vector<int> NextIndices;
+	std::vector<int> HeadIndices; // INDEX_NONE means this entity is its own head.
 	std::vector<SnakeStatus> SnakeStatuses;
 
 	// Pool properties

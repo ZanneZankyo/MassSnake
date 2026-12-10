@@ -19,8 +19,8 @@ SnakePool::SnakePool(int snakeCount, int poolSizeX, int poolSizeY)
 	Camera.ViewPosition = {PoolSizeX * 0.5f,PoolSizeY * 0.5f,std::max(poolSizeX, poolSizeY) * 0.5f};
 	Camera.ViewRotation = Quaternion::FromDirection(Vector3f(0.f,0.01f,-1.f).GetNormalized());
 #else
-	Camera.ViewPosition = {poolSizeX*0.1f,poolSizeY*0.1f,200.f};
-	Camera.ViewRotation = Quaternion::FromDirection(Vector3f(1.f,1.f,-1.f).GetNormalized());
+	Camera.ViewPosition = {poolSizeX*0.1f,poolSizeY*0.1f,100.f};
+	Camera.ViewRotation = Quaternion::FromDirection(Vector3f(1.f,1.f,-1.5f).GetNormalized());
 #endif
 	
 	Initialize();
@@ -79,11 +79,8 @@ int SnakePool::GetCellIndex(const Vector3f& position) const
 
 int SnakePool::GetSnakeHeadIndex(int snakeIndex)
 {
-	while (SnakeStatuses[snakeIndex] == SnakeStatus::Connected && PrevIndices[snakeIndex] != INDEX_NONE)
-	{
-		snakeIndex = PrevIndices[snakeIndex];
-	}
-	return snakeIndex;
+	const int headIndex = HeadIndices[snakeIndex];
+	return headIndex == INDEX_NONE ? snakeIndex : headIndex;
 }
 
 bool SnakePool::IsSameSnake(const int snakeIndexA, const int snakeIndexB)
@@ -108,7 +105,7 @@ void SnakePool::InitEntities()
 	{
 		SnakePositions[i].x = Math::RandomFloat(0.f, static_cast<float>(PoolSizeX));
 		SnakePositions[i].y = Math::RandomFloat(0.f, static_cast<float>(PoolSizeY));
-		SnakePositions[i].z = Math::RandomFloat(10.f, 200.f);
+		SnakePositions[i].z = Math::RandomFloat(10.f, 100.f);
 	}
 
 	SnakeDirections.resize(SnakeCount);
@@ -122,6 +119,8 @@ void SnakePool::InitEntities()
 
 	PrevIndices.resize(SnakeCount, INDEX_NONE);
 	NextIndices.resize(SnakeCount, INDEX_NONE);
+	HeadIndices.resize(SnakeCount);
+	MemSet(HeadIndices, INDEX_NONE);
 	SnakeStatuses.resize(SnakeCount, SnakeStatus::Chasing);
 	
 	ConnectedSnakeCount = 0;
@@ -171,8 +170,20 @@ void SnakePool::InitReneringResources()
 		4, 5, 6, 4, 6, 7  // +Z
 	};
 	
+	const std::vector<Vector3f> cubeColors = {
+		{1.f,1.f,1.f},
+		{1.f,1.f,1.f},
+		{1.f,1.f,1.f},
+		{1.f,1.f,1.f},
+		{1.f,1.f,1.f},
+		{1.f,1.f,1.f},
+		{1.f,1.f,1.f},
+		{1.f,1.f,1.f}
+	};
+	
 	SnakePrimitives.SetVertices(cubeVertices);
 	SnakePrimitives.SetIndices(cubeIndices);
+	SnakePrimitives.SetColors(cubeColors);
 	
 	SnakePrimitives.SetGraphicsPipeline(graphicsPipelineDesc);
 	
@@ -182,13 +193,13 @@ void SnakePool::InitReneringResources()
 		SnakePrimitives.AddInstance(position, XAxis, SnakeSize * 2.f);
 	}
 	
-	const float floorExtentX = static_cast<float>(PoolSizeX);
-	const float floorExtentY = static_cast<float>(PoolSizeY);
+	const float floorExtentX = static_cast<float>(PoolSizeX) * 1.f;
+	const float floorExtentY = static_cast<float>(PoolSizeY) * 1.f;
 	FloorPrimitives.SetVertices({
+		{0.f, 0.f, 0.0f},
+		{floorExtentX, 0.f, 0.0f},
 		{floorExtentX, floorExtentY, 0.0f},
-		{floorExtentX, -floorExtentY, 0.0f},
-		{-floorExtentX, -floorExtentY, 0.0f},
-		{-floorExtentX, floorExtentY, 0.0f}
+		{0.f, floorExtentY, 0.0f}
 	});
 	FloorPrimitives.SetIndices({0,1,2,0,2,3});
 	FloorPrimitives.SetColors({
@@ -213,7 +224,7 @@ void SnakePool::RebuildGrids()
 		int cellIndex = GetCellIndex(position);
 		++PointsInCell[cellIndex];
 	}
-	//MemZero(CellStart);
+
 	if (CellStart.size() >= 2)
 	{
 		CellStart[0] = 0;
@@ -223,7 +234,7 @@ void SnakePool::RebuildGrids()
 	{
 		CellStart[i] = CellStart[i - 1] + PointsInCell[i - 1];
 	}
-	//MemZero(SnakeIndicesInCell);
+
 	static std::vector<int> CellCursors; 
 	CellCursors = CellStart;
 	for (int i = 0; i < SnakePositions.size(); ++i)
@@ -322,6 +333,14 @@ void SnakePool::MoveSnakes(float deltaSeconds)
 				{
 					SnakeStatuses[thisSnakeIndex] = SnakeStatus::Connected;
 					NextIndices[targetSnakeIndex] = thisSnakeIndex;
+
+					// A chasing snake can already have a chain following it.
+					const int headIndex = GetSnakeHeadIndex(targetSnakeIndex);
+					for (int memberIndex = thisSnakeIndex; memberIndex != INDEX_NONE; memberIndex = NextIndices[memberIndex])
+					{
+						HeadIndices[memberIndex] = headIndex;
+					}
+
 					++ConnectedSnakeCount;
 				}
 				break;

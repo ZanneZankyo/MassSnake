@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "Engine/Event.h"
 #include "Math/Math.h"
 #include "Engine/Time.h"
 #include "Math/Quaternion.h"
@@ -9,11 +10,11 @@
 #include "Renderer/RHI/RHIShaderModule.h"
 
 SnakePool::SnakePool(int snakeCount, int poolSizeX, int poolSizeY)
-	: SnakeCount(snakeCount), PoolSizeX(poolSizeX), PoolSizeY(poolSizeY)
+	: SnakeCount(snakeCount), PoolSizeX(poolSizeX), PoolSizeY(poolSizeY), PoolHeight(PoolHeight)
 {
-	SnakeSpeed = static_cast<float>(std::hypot(PoolSizeX, PoolSizeY)) * 0.01f;
-	//SnakeSize = PoolSizeX * PoolSizeY / static_cast<float>(SnakeCount) * 0.1f;
-	Camera.Far = std::hypot(PoolSizeX, PoolSizeY) * 5.f;
+	SnakeSpeed = static_cast<float>(std::hypot(PoolSizeX, PoolSizeY)) * 0.03f;
+	SnakeSize = PoolSizeX * PoolSizeY / static_cast<float>(SnakeCount) * 1.0f;
+	Camera.Far = std::hypotf(PoolSizeX, PoolSizeY) * 5.f;
 	Camera.Near = 0.5f;
 #if 0
 	Camera.ViewPosition = {PoolSizeX * 0.5f,PoolSizeY * 0.5f,std::max(poolSizeX, poolSizeY) * 0.5f};
@@ -98,14 +99,21 @@ void SnakePool::Initialize()
 	}
 }
 
+Vector3f SnakePool::RandomPoolPosition() const
+{
+	return {
+		.x = Math::RandomFloat(0.f, static_cast<float>(PoolSizeX)),
+		.y = Math::RandomFloat(0.f, static_cast<float>(PoolSizeY)),
+		.z = Math::RandomFloat(10.f, static_cast<float>(PoolHeight))
+	};
+}
+
 void SnakePool::InitEntities()
 {
 	SnakePositions.resize(SnakeCount);
 	for (int i = 0; i < SnakeCount; ++i)
 	{
-		SnakePositions[i].x = Math::RandomFloat(0.f, static_cast<float>(PoolSizeX));
-		SnakePositions[i].y = Math::RandomFloat(0.f, static_cast<float>(PoolSizeY));
-		SnakePositions[i].z = Math::RandomFloat(10.f, 100.f);
+		SnakePositions[i] = RandomPoolPosition();
 	}
 
 	SnakeDirections.resize(SnakeCount);
@@ -115,6 +123,16 @@ void SnakePool::InitEntities()
 		SnakeDirections[i].x = Math::CosDegree(initialDegree);
 		SnakeDirections[i].y = Math::SinDegree(initialDegree);
 		SnakeDirections[i].z = 0.f;
+	}
+	
+	SnakeColors.resize(SnakeCount);
+	for (int i = 0; i < SnakeCount; ++i)
+	{
+		Color4b snakeColor;
+		snakeColor.R = static_cast<uint8>(Math::RandomZeroToOne() * 255.f);
+		snakeColor.G = static_cast<uint8>(Math::RandomZeroToOne() * 255.f);
+		snakeColor.B = static_cast<uint8>(Math::RandomZeroToOne() * 255.f);
+		SnakeColors[i] = snakeColor;
 	}
 
 	PrevIndices.resize(SnakeCount, INDEX_NONE);
@@ -144,8 +162,9 @@ void SnakePool::InitGrids()
 
 void SnakePool::InitReneringResources()
 {
+	// Snakes
 	RHIGraphicsPipelineDesc graphicsPipelineDesc;
-	std::string spvFilePath = "Shaders/Engine/InstancedMeshes.spv";
+	std::string spvFilePath = "Shaders/Game/Snakes.spv";
 	graphicsPipelineDesc.VertexShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Vertex);
 	graphicsPipelineDesc.PixelShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Pixel);
 	graphicsPipelineDesc.Name = spvFilePath + spvFilePath;
@@ -192,6 +211,13 @@ void SnakePool::InitReneringResources()
 	{
 		SnakePrimitives.AddInstance(position, XAxis, SnakeSize * 2.f);
 	}
+	
+	// floor
+	spvFilePath = "Shaders/Engine/InstancedMeshes.spv";
+	graphicsPipelineDesc.VertexShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Vertex);
+	graphicsPipelineDesc.PixelShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Pixel);
+	graphicsPipelineDesc.Name = spvFilePath + spvFilePath;
+	graphicsPipelineDesc.DynamicStates.DepthStates = RHIDepthStates::ForOpaqueDraw();
 	
 	const float floorExtentX = static_cast<float>(PoolSizeX) * 1.f;
 	const float floorExtentY = static_cast<float>(PoolSizeY) * 1.f;
@@ -311,6 +337,37 @@ void SnakePool::RetargetSnakes()
 	}
 }
 
+void SnakePool::SpreadColor(int fromIndex, int toIndex)
+{
+	EventSystem::RegisterDelay({
+		.Duration = 0.05f, 
+		.Callback = [this, toIndex, color = SnakeColors[fromIndex]]()
+		{
+			SnakeColors[toIndex] = color;
+			if (SnakeStatuses[toIndex] == SnakeStatus::Connected && PrevIndices[toIndex] != INDEX_NONE)
+			{
+				SpreadColor(toIndex, PrevIndices[toIndex]);
+			}
+		}});
+}
+
+void SnakePool::ConnectSnake(int thisSnakeIndex, int targetSnakeIndex)
+{
+	SnakeStatuses[thisSnakeIndex] = SnakeStatus::Connected;
+	NextIndices[targetSnakeIndex] = thisSnakeIndex;
+
+	// A chasing snake can already have a chain following it.
+	const int headIndex = GetSnakeHeadIndex(targetSnakeIndex);
+	for (int memberIndex = thisSnakeIndex; memberIndex != INDEX_NONE; memberIndex = NextIndices[memberIndex])
+	{
+		HeadIndices[memberIndex] = headIndex;
+	}
+	
+	SpreadColor(thisSnakeIndex, targetSnakeIndex);
+
+	++ConnectedSnakeCount;
+}
+
 void SnakePool::MoveSnakes(float deltaSeconds)
 {
 	for (int thisSnakeIndex = 0; thisSnakeIndex < SnakeCount; ++thisSnakeIndex)
@@ -331,17 +388,7 @@ void SnakePool::MoveSnakes(float deltaSeconds)
 					&& NextIndices[targetSnakeIndex] == INDEX_NONE
 					&& !IsSameSnake(thisSnakeIndex, targetSnakeIndex))
 				{
-					SnakeStatuses[thisSnakeIndex] = SnakeStatus::Connected;
-					NextIndices[targetSnakeIndex] = thisSnakeIndex;
-
-					// A chasing snake can already have a chain following it.
-					const int headIndex = GetSnakeHeadIndex(targetSnakeIndex);
-					for (int memberIndex = thisSnakeIndex; memberIndex != INDEX_NONE; memberIndex = NextIndices[memberIndex])
-					{
-						HeadIndices[memberIndex] = headIndex;
-					}
-
-					++ConnectedSnakeCount;
+					ConnectSnake(thisSnakeIndex, targetSnakeIndex);
 				}
 				break;
 			}
@@ -369,10 +416,10 @@ void SnakePool::UpdateRenderingResources()
 	for (int thisSnakeIndex = 0; thisSnakeIndex < SnakeCount; ++thisSnakeIndex)
 	{
 		ShaderTypes::InstanceData& instanceData = SnakePrimitives.GetInstance(thisSnakeIndex);
-		instanceData.WorldPosition = SnakePositions[thisSnakeIndex];//{SnakePositions[thisSnakeIndex].x, SnakePositions[thisSnakeIndex].y, 0.5f}; // TODO:
+		instanceData.WorldPosition = SnakePositions[thisSnakeIndex];
 		instanceData.Quaternion = Quaternion::FromDirection(SnakeDirections[thisSnakeIndex]);
 	}
-	SnakePrimitives.MarkDirty();
+	SnakePrimitives.SetCustomData(SnakeColors.data(), ByteSize(SnakeColors));
 }
 
 void MassSnake::Initialize()

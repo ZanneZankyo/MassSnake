@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "EngineCore.h"
+#include "Math/Color.h"
 #include "Math/Vector.h"
 #include "Renderer/InstancedPrimitive.h"
 
@@ -16,7 +17,7 @@ enum class SnakeStatus : uint8
 class SnakePool
 {
 public:
-	SnakePool(int snakeCount = 10000, int poolSizeX = 1000, int poolSizeY = 1000);
+	SnakePool(int snakeCount = 10000, int poolSizeX = 1000, int poolSizeY = 1000, int poolHeight = 100);
 	~SnakePool();
 
 	void Update(float deltaSeconds);
@@ -35,8 +36,11 @@ private:
 	void InitReneringResources();
 	void RebuildGrids();
 	void RetargetSnakes();
+	void SpreadColor(int fromIndex, int toIndex);
+	void ConnectSnake(int thisSnakeIndex, int targetSnakeIndex);
 	void MoveSnakes(float deltaSeconds);
 	void UpdateRenderingResources();
+	Vector3f RandomPoolPosition() const;
 private:
 
 	// Snake properties
@@ -46,11 +50,13 @@ private:
 	std::vector<int> NextIndices;
 	std::vector<int> HeadIndices; // INDEX_NONE means this entity is its own head.
 	std::vector<SnakeStatus> SnakeStatuses;
+	std::vector<Color4b> SnakeColors;
 
 	// Pool properties
 	int SnakeCount = 0;
 	int PoolSizeX = 0;
 	int PoolSizeY = 0;
+	int PoolHeight = 0;
 	float SnakeSpeed = 1.f;
 	float SnakeSize = 1.f;
 	int ConnectedSnakeCount = 0;

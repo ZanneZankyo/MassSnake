@@ -2,6 +2,7 @@
 
 #include <iomanip>
 
+#include "Engine/Event.h"
 #include "Engine/Time.h"
 #include "Platform/Application.h"
 #include "Renderer/Renderer.h"
@@ -30,10 +31,11 @@ void Game::Initialize()
 
 void Game::Update()
 {
-	Time::Update();
-	Mass.Update(Time::GetDeltaSeconds());
-	std::cout << std::fixed << std::setprecision(2) << "FrameTime:" << Time::GetDeltaSeconds() * 1000.f << "ms,";
-	std::cout << "FPS:" << 1.f / Time::GetDeltaSeconds() << std::endl;
+	float deltaSeconds = Time::Update();
+	EventSystem::Update(deltaSeconds);
+	Mass.Update(deltaSeconds);
+	std::cout << std::fixed << std::setprecision(2) << "Prev FrameTime:" << deltaSeconds * 1000.f << "ms,";
+	std::cout << "FPS:" << 1.f / deltaSeconds << std::endl;
 }
 
 void Game::Render()

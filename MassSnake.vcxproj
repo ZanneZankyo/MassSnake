@@ -32,6 +32,9 @@
       <Project>{9ee02aa9-ceb8-4af0-8506-06aae358467f}</Project>
     </ProjectReference>
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="Shaders\Snakes.slang" />
+  </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>

@@ -7,6 +7,8 @@
 #include "Math/Vector.h"
 #include "Renderer/InstancedPrimitive.h"
 
+class ParticleEmitter;
+
 enum class SnakeStatus : uint8
 {
 	Chasing,
@@ -17,7 +19,7 @@ enum class SnakeStatus : uint8
 class SnakePool
 {
 public:
-	SnakePool(int snakeCount = 50000, int poolSizeX = 1000, int poolSizeY = 1000, int poolHeight = 50);
+	SnakePool(int snakeCount = 10000, int poolSizeX = 1000, int poolSizeY = 1000, int poolHeight = 50);
 	~SnakePool();
 	
 	void Update(float deltaSeconds);
@@ -33,10 +35,10 @@ private:
 	void Initialize();
 	void InitEntities();
 	void InitGrids();
-	void InitReneringResources();
+	void InitRenderingResources();
 	void RebuildGrids();
 	void RetargetSnakes();
-	void SpreadColor(int fromIndex, int toIndex);
+	void SpreadColor(int fromIndex, int toIndex, bool spreadImmediately = false);
 	void ConnectSnake(int thisSnakeIndex, int targetSnakeIndex);
 	void MoveSnakes(float deltaSeconds);
 	void UpdateRenderingResources();
@@ -44,7 +46,7 @@ private:
 	void Explosion();
 private:
 
-	// Snake properties
+	// Snake data
 	std::vector<Vector3f> SnakePositions;
 	std::vector<Vector3f> SnakeDirections;
 	std::vector<int> PrevIndices;
@@ -52,6 +54,17 @@ private:
 	std::vector<int> HeadIndices; // INDEX_NONE means this entity is its own head.
 	std::vector<SnakeStatus> SnakeStatuses;
 	std::vector<Color4b> SnakeColors;
+	
+	// Grid data
+	std::vector<int> SnakeIndicesInCell;
+	std::vector<int> PointsInCell;
+	std::vector<int> CellStart;
+	
+	// Render data
+	InstancedPrimitive SnakePrimitives;
+	InstancedPrimitive FloorPrimitives;
+	UniquePtr<ParticleEmitter> Emitter;
+	View Camera;
 
 	// Pool properties
 	int SnakeCount = 0;
@@ -68,14 +81,6 @@ private:
 	int CellCount = 0;
 	int GridSizeX = 0;
 	int GridSizeY = 0;
-	
-	std::vector<int> SnakeIndicesInCell;
-	std::vector<int> PointsInCell;
-	std::vector<int> CellStart;
-	
-	InstancedPrimitive SnakePrimitives;
-	InstancedPrimitive FloorPrimitives;
-	View Camera;
 };
 
 class MassSnake

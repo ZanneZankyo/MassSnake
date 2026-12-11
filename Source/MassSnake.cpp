@@ -9,18 +9,19 @@
 #include "Renderer/RHI/RHICommandBuffer.h"
 #include "Renderer/RHI/RHIShaderModule.h"
 
-SnakePool::SnakePool(int snakeCount, int poolSizeX, int poolSizeY)
-	: SnakeCount(snakeCount), PoolSizeX(poolSizeX), PoolSizeY(poolSizeY), PoolHeight(PoolHeight)
+SnakePool::SnakePool(int snakeCount, int poolSizeX, int poolSizeY, int poolHeight)
+	: SnakeCount(snakeCount), PoolSizeX(poolSizeX), PoolSizeY(poolSizeY), PoolHeight(poolHeight)
 {
+	PoolBounds.Max = {static_cast<float>(PoolSizeX), static_cast<float>(PoolSizeY), static_cast<float>(PoolHeight)};
 	SnakeSpeed = static_cast<float>(std::hypot(PoolSizeX, PoolSizeY)) * 0.03f;
-	SnakeSize = PoolSizeX * PoolSizeY / static_cast<float>(SnakeCount) * 1.0f;
+	//SnakeSize = PoolSizeX * PoolSizeY / static_cast<float>(SnakeCount) * 1.0f;
 	Camera.Far = std::hypotf(PoolSizeX, PoolSizeY) * 5.f;
 	Camera.Near = 0.5f;
 #if 0
 	Camera.ViewPosition = {PoolSizeX * 0.5f,PoolSizeY * 0.5f,std::max(poolSizeX, poolSizeY) * 0.5f};
 	Camera.ViewRotation = Quaternion::FromDirection(Vector3f(0.f,0.01f,-1.f).GetNormalized());
 #else
-	Camera.ViewPosition = {poolSizeX*0.1f,poolSizeY*0.1f,100.f};
+	Camera.ViewPosition = {PoolSizeX*0.1f,PoolSizeY*0.1f,100.f};
 	Camera.ViewRotation = Quaternion::FromDirection(Vector3f(1.f,1.f,-1.5f).GetNormalized());
 #endif
 	
@@ -37,6 +38,10 @@ void SnakePool::Update(float deltaSeconds)
 		RetargetSnakes();
 		MoveSnakes(deltaSeconds);
 		RebuildGrids();
+	}
+	else
+	{
+		Explosion();
 	}
 
 	UpdateRenderingResources();
@@ -102,10 +107,35 @@ void SnakePool::Initialize()
 Vector3f SnakePool::RandomPoolPosition() const
 {
 	return {
-		.x = Math::RandomFloat(0.f, static_cast<float>(PoolSizeX)),
-		.y = Math::RandomFloat(0.f, static_cast<float>(PoolSizeY)),
-		.z = Math::RandomFloat(10.f, static_cast<float>(PoolHeight))
+		Math::RandomFloat(0.f, static_cast<float>(PoolSizeX)),
+		Math::RandomFloat(0.f, static_cast<float>(PoolSizeY)),
+		Math::RandomFloat(10.f, static_cast<float>(PoolHeight))
 	};
+}
+
+void SnakePool::Explosion()
+{
+	for (int snakeIndex = 0; snakeIndex < SnakeCount; ++snakeIndex)
+	{
+		Vector3f destination = RandomPoolPosition();
+		SnakeDirections[snakeIndex] = (destination - SnakePositions[snakeIndex]).GetNormalized();
+		SnakeStatuses[snakeIndex] = SnakeStatus::Resetting;
+		PrevIndices[snakeIndex] = INDEX_NONE;
+		NextIndices[snakeIndex] = INDEX_NONE;
+		HeadIndices[snakeIndex] = INDEX_NONE;
+		SnakeColors[snakeIndex] = Color4b::RandomColor();
+		EventSystem::RegisterTimeline({
+			.Duration = 2.f,
+			.Callback = [this, snakeIndex](float prevTime, float currentTime)
+			{
+				float deltaTime = currentTime - prevTime;
+				SnakePositions[snakeIndex] += SnakeDirections[snakeIndex] * deltaTime * SnakeSpeed * 2.f;
+				Math::ClampVector(SnakePositions[snakeIndex], PoolBounds);
+				SnakeStatuses[snakeIndex] = currentTime >= 2.f ? SnakeStatus::Chasing : SnakeStatus::Resetting;
+			}
+		});
+	}
+	ConnectedSnakeCount = 0;
 }
 
 void SnakePool::InitEntities()
@@ -128,11 +158,7 @@ void SnakePool::InitEntities()
 	SnakeColors.resize(SnakeCount);
 	for (int i = 0; i < SnakeCount; ++i)
 	{
-		Color4b snakeColor;
-		snakeColor.R = static_cast<uint8>(Math::RandomZeroToOne() * 255.f);
-		snakeColor.G = static_cast<uint8>(Math::RandomZeroToOne() * 255.f);
-		snakeColor.B = static_cast<uint8>(Math::RandomZeroToOne() * 255.f);
-		SnakeColors[i] = snakeColor;
+		SnakeColors[i] = Color4b::RandomColor();
 	}
 
 	PrevIndices.resize(SnakeCount, INDEX_NONE);
@@ -340,7 +366,7 @@ void SnakePool::RetargetSnakes()
 void SnakePool::SpreadColor(int fromIndex, int toIndex)
 {
 	EventSystem::RegisterDelay({
-		.Duration = 0.05f, 
+		.Duration = 0.001f, 
 		.Callback = [this, toIndex, color = SnakeColors[fromIndex]]()
 		{
 			SnakeColors[toIndex] = color;
@@ -372,16 +398,17 @@ void SnakePool::MoveSnakes(float deltaSeconds)
 {
 	for (int thisSnakeIndex = 0; thisSnakeIndex < SnakeCount; ++thisSnakeIndex)
 	{
-		Vector3f& thisSnakePosition = SnakePositions[thisSnakeIndex];
-		Vector3f& thisSnakeDirection = SnakeDirections[thisSnakeIndex];
-		
-		int targetSnakeIndex = PrevIndices[thisSnakeIndex];
-		const Vector3f& targetSnakePosition = SnakePositions[targetSnakeIndex];
 		
 		switch (SnakeStatuses[thisSnakeIndex]) 
 		{
 		case SnakeStatus::Chasing:
 			{
+				Vector3f& thisSnakePosition = SnakePositions[thisSnakeIndex];
+				Vector3f& thisSnakeDirection = SnakeDirections[thisSnakeIndex];
+		
+				int targetSnakeIndex = PrevIndices[thisSnakeIndex];
+				const Vector3f& targetSnakePosition = SnakePositions[targetSnakeIndex];
+				
 				thisSnakeDirection = (targetSnakePosition - thisSnakePosition).GetNormalized();
 				thisSnakePosition += thisSnakeDirection * SnakeSpeed * deltaSeconds;
 				if ((thisSnakePosition - targetSnakePosition).LengthSquared() < SnakeSize * SnakeSize 
@@ -394,6 +421,12 @@ void SnakePool::MoveSnakes(float deltaSeconds)
 			}
 		case SnakeStatus::Connected:
 			{
+				Vector3f& thisSnakePosition = SnakePositions[thisSnakeIndex];
+				Vector3f& thisSnakeDirection = SnakeDirections[thisSnakeIndex];
+		
+				int targetSnakeIndex = PrevIndices[thisSnakeIndex];
+				const Vector3f& targetSnakePosition = SnakePositions[targetSnakeIndex];
+				
 				Vector3f fromTarget = thisSnakePosition - targetSnakePosition;
 				if (fromTarget.LengthSquared() > SnakeSize * SnakeSize)
 				{
@@ -405,7 +438,7 @@ void SnakePool::MoveSnakes(float deltaSeconds)
 				break;
 			}
 		case SnakeStatus::Resetting:
-			SnakeStatuses[thisSnakeIndex] = SnakeStatus::Chasing; // TODO:
+			//SnakeStatuses[thisSnakeIndex] = SnakeStatus::Chasing; // TODO:
 			break;
 		}
 	}

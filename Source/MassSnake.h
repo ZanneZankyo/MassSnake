@@ -17,9 +17,9 @@ enum class SnakeStatus : uint8
 class SnakePool
 {
 public:
-	SnakePool(int snakeCount = 10000, int poolSizeX = 1000, int poolSizeY = 1000, int poolHeight = 100);
+	SnakePool(int snakeCount = 50000, int poolSizeX = 1000, int poolSizeY = 1000, int poolHeight = 50);
 	~SnakePool();
-
+	
 	void Update(float deltaSeconds);
 	void Render();
 	
@@ -41,6 +41,7 @@ private:
 	void MoveSnakes(float deltaSeconds);
 	void UpdateRenderingResources();
 	Vector3f RandomPoolPosition() const;
+	void Explosion();
 private:
 
 	// Snake properties
@@ -57,6 +58,7 @@ private:
 	int PoolSizeX = 0;
 	int PoolSizeY = 0;
 	int PoolHeight = 0;
+	AABB3f PoolBounds;
 	float SnakeSpeed = 1.f;
 	float SnakeSize = 1.f;
 	int ConnectedSnakeCount = 0;

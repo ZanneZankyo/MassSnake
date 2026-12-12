@@ -86,6 +86,7 @@ void Game::CheckInput()
 		if (Input::WasKeyJustReleased(KeyCode::Alt))
 		{
 			app->HideCursor();
+			Input::SetCursorPosition(Input::GetScreenCenter());
 		}
 	}
 }

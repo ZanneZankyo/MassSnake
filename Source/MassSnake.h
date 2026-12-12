@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "EngineCore.h"
+#include "Engine/Camera.h"
 #include "Math/Color.h"
 #include "Math/Vector.h"
 #include "Renderer/InstancedPrimitive.h"
@@ -19,6 +20,7 @@ enum class SnakeStatus : uint8
 class SnakePool
 {
 public:
+	
 	SnakePool(int snakeCount = 10000, int poolSizeX = 1000, int poolSizeY = 1000, int poolHeight = 50);
 	~SnakePool();
 	
@@ -64,7 +66,7 @@ private:
 	InstancedPrimitive SnakePrimitives;
 	InstancedPrimitive FloorPrimitives;
 	UniquePtr<ParticleEmitter> Emitter;
-	View Camera;
+	FreeCamera Camera;
 
 	// Pool properties
 	int SnakeCount = 0;

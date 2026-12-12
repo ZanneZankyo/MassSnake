@@ -13,9 +13,11 @@ public:
 	void Render();
 	void CleanUp();
 	bool IsRunning() const;
+	void CheckInput();
 
 private:
 	MassSnake Mass;
-	bool IsGameRunning = true;
+	
 	Renderer Renderer;
+	bool IsGameRunning = true;
 };

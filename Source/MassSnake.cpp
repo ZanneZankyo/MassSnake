@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "Engine/Event.h"
+#include "Engine/Input.h"
 #include "Math/Math.h"
 #include "Engine/Time.h"
 #include "Math/Quaternion.h"
@@ -25,6 +26,7 @@ SnakePool::SnakePool(int snakeCount, int poolSizeX, int poolSizeY, int poolHeigh
 	Camera.ViewPosition = {PoolSizeX*0.1f,PoolSizeY*0.1f,PoolHeight*1.5f};
 	Camera.ViewRotation = Quaternion::FromDirection(Vector3f(1.f,1.f,-1.5f).GetNormalized());
 #endif
+	Camera.CameraSpeed = SnakeSpeed * 10.f;
 	
 	Initialize();
 }
@@ -47,6 +49,11 @@ void SnakePool::Update(float deltaSeconds)
 			Explosion();
 		}
 	}
+	
+	if (!Input::IsKeyDown(KeyCode::Alt))
+	{
+		Camera.Update(deltaSeconds);
+	}
 
 	UpdateRenderingResources();
 }
@@ -56,7 +63,6 @@ void SnakePool::Render()
 	Renderer::GetInstance()->SetView(Camera);
 	Renderer::GetInstance()->RegisterRenderCommand([this](Renderer& renderer, RHICommandBuffer& commandBuffer)
 	{
-		renderer.SetView(Camera);
 		renderer.DrawPrimitiveInstanced(FloorPrimitives);
 		renderer.DrawPrimitiveInstanced(SnakePrimitives);
 	});
@@ -128,14 +134,14 @@ void SnakePool::Explosion()
 		NextIndices[snakeIndex] = INDEX_NONE;
 		HeadIndices[snakeIndex] = INDEX_NONE;
 		SnakeColors[snakeIndex] = Color4b::RandomColor();
-		EventSystem::RegisterTimeline({
-			.DurationSeconds = 2.f,
-			.Callback = [this, snakeIndex](float prevTime, float currentTime)
+		EventSystem::RegisterDelay({
+			.DelaySeconds = 2.f,
+			.Callback = [this]()
 			{
-				float deltaTime = currentTime - prevTime;
-				SnakePositions[snakeIndex] += SnakeDirections[snakeIndex] * deltaTime * SnakeSpeed * 2.f;
-				Math::ClampVector(SnakePositions[snakeIndex], PoolBounds);
-				SnakeStatuses[snakeIndex] = currentTime >= 2.f ? SnakeStatus::Chasing : SnakeStatus::Resetting;
+				for (int snakeIndex = 0; snakeIndex < SnakeCount; ++snakeIndex)
+				{
+					SnakeStatuses[snakeIndex] = SnakeStatus::Chasing;
+				}
 			}
 		});
 	}
@@ -226,10 +232,14 @@ void SnakePool::InitRenderingResources()
 	SnakePrimitives.Reserve(SnakeCount);
 	for (const Vector3f& position : SnakePositions)
 	{
-		SnakePrimitives.AddInstance(position, XAxis, SnakeSize * 2.f);
+		SnakePrimitives.AddInstance(position, XAxis, SnakeSize);
 	}
 	
 	// Particles
+	spvFilePath = "Shaders/Engine/Particles.spv";
+	graphicsPipelineDesc.VertexShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Vertex);
+	graphicsPipelineDesc.PixelShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Pixel);
+	graphicsPipelineDesc.Name = spvFilePath + spvFilePath;
 	Emitter = new ParticleEmitter(
 		[](Particle& particle, float deltaSeconds)
 		{
@@ -385,7 +395,7 @@ void SnakePool::SpreadColor(int fromIndex, int toIndex, bool spreadImmediately)
 			SnakeColors[toIndex] = color;
 			Emitter->Burst(10, [this, toIndex](Particle& particle)
 			{
-				particle.Velocity = (particle.Velocity + Vector3f::RandomDirection() * 0.5f).GetNormalized() * SnakeSpeed * 1.f;
+				particle.Velocity = (particle.Velocity + Vector3f::RandomDirection() * 0.1f).GetNormalized() * SnakeSpeed * 2.f;
 			}, 
 			templateParticle);
 			if (SnakeStatuses[toIndex] == SnakeStatus::Connected && PrevIndices[toIndex] != INDEX_NONE)
@@ -461,7 +471,8 @@ void SnakePool::MoveSnakes(float deltaSeconds)
 				break;
 			}
 		case SnakeStatus::Resetting:
-			//SnakeStatuses[thisSnakeIndex] = SnakeStatus::Chasing; // TODO:
+			SnakePositions[thisSnakeIndex] += SnakeDirections[thisSnakeIndex] * deltaSeconds * SnakeSpeed * 2.f;
+			Math::ClampVector(SnakePositions[thisSnakeIndex], PoolBounds);
 			break;
 		}
 	}

@@ -3,6 +3,7 @@
 #include <iomanip>
 
 #include "Engine/Event.h"
+#include "Engine/Input.h"
 #include "Engine/Time.h"
 #include "Platform/Application.h"
 #include "Renderer/Particle.h"
@@ -28,16 +29,25 @@ void Game::Initialize()
 	Mass.Initialize();
 	
 	Time::Initialize();
+	
+	Input::SetCursorPosition(Input::GetScreenCenter());
 }
 
 void Game::Update()
 {
 	float deltaSeconds = Time::Update();
 	EventSystem::Update(deltaSeconds);
+	Input::BeginFrame();
+	// Begin Frame
+	
+	CheckInput();
 	
 	Mass.Update(deltaSeconds);
-	
 	ParticleSystem::Update(deltaSeconds);
+	
+	// End Frame
+	Input::EndFrame();
+	
 	std::cout << std::fixed << std::setprecision(2) << "Prev FrameTime:" << deltaSeconds * 1000.f << "ms,";
 	std::cout << "FPS:" << 1.f / deltaSeconds << std::endl;
 }
@@ -57,4 +67,25 @@ void Game::CleanUp()
 bool Game::IsRunning() const
 {
 	return IsGameRunning && Application::GetInstance()->IsOpen();
+}
+
+void Game::CheckInput()
+{
+	if (Input::IsFocused())
+	{
+		if (Input::WasKeyJustPressed(KeyCode::Escape))
+		{
+			IsGameRunning = false;
+		}
+	
+		Application* app = Application::GetInstance();
+		if (Input::IsKeyDown(KeyCode::Alt))
+		{
+			app->ShowCursor();
+		}
+		if (Input::WasKeyJustReleased(KeyCode::Alt))
+		{
+			app->HideCursor();
+		}
+	}
 }

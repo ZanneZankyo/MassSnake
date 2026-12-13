@@ -199,13 +199,15 @@ void SnakePool::InitRenderingResources()
 	graphicsPipelineDesc.VertexShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Vertex);
 	graphicsPipelineDesc.PixelShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Pixel);
 	graphicsPipelineDesc.Name = spvFilePath + spvFilePath;
+	graphicsPipelineDesc.DynamicStates.CullMode = RHICullMode::None;
 	graphicsPipelineDesc.DynamicStates.DepthStates = RHIDepthStates::ForOpaqueDraw();
 
-	const std::vector<uint32> cubeIndices = 
+	// The first index of each triangle supplies its flat normal from CubeFaces.slangh.
+	const std::vector<uint32> cubeIndices =
 	{
-		0, 1, 2, 0, 2, 3, // +X
-		0, 3, 4, 0, 4, 5, // +Y
-		0, 5, 6, 0, 6, 1  // +Z
+		0, 3, 6, 0, 4, 3, // +X
+		1, 3, 4, 1, 5, 3, // +Y
+		2, 3, 5, 2, 6, 3  // +Z
 	};
 	
 	SnakePrimitives.SetIndices(cubeIndices);
@@ -222,21 +224,15 @@ void SnakePool::InitRenderingResources()
 	graphicsPipelineDesc.VertexShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Vertex);
 	graphicsPipelineDesc.PixelShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Pixel);
 	graphicsPipelineDesc.Name = spvFilePath + spvFilePath;
-	const std::vector<uint32> particleIndices = 
-	{
-		0, 1, 2, 0, 2, 3, // +X
-		0, 3, 4, 0, 4, 5, // +Y
-		0, 5, 6, 0, 6, 1  // +Z
-	};
 	Emitter = new ParticleEmitter(
 		[](Particle& particle, float deltaSeconds)
 		{
 			particle.Position += particle.Velocity * deltaSeconds;
 			particle.UniformScale = 1.f - (particle.Duration / particle.LifeSpan);
 		}, 
-		[&particleIndices, &graphicsPipelineDesc](InstancedPrimitive& primitives)
+		[&cubeIndices, &graphicsPipelineDesc](InstancedPrimitive& primitives)
 		{
-			primitives.SetIndices(particleIndices);
+			primitives.SetIndices(cubeIndices);
 			primitives.SetGraphicsPipeline(graphicsPipelineDesc);
 		});
 	Emitter->Reserve(SnakeCount * 20);
@@ -246,7 +242,7 @@ void SnakePool::InitRenderingResources()
 	graphicsPipelineDesc.VertexShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Vertex);
 	graphicsPipelineDesc.PixelShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Pixel);
 	graphicsPipelineDesc.Name = spvFilePath + spvFilePath;
-	graphicsPipelineDesc.DynamicStates.DepthStates = RHIDepthStates::ForOpaqueDraw();
+	graphicsPipelineDesc.DynamicStates.CullMode = RHICullMode::Back;
 	
 	const float floorExtentX = static_cast<float>(PoolSizeX) * 1.f;
 	const float floorExtentY = static_cast<float>(PoolSizeY) * 1.f;
@@ -431,7 +427,7 @@ void SnakePool::MoveSnakes(float deltaSeconds)
 				thisSnakeDirection = (targetSnakePosition - thisSnakePosition).GetNormalized();
 				thisSnakePosition += thisSnakeDirection * SnakeSpeed * deltaSeconds;
 				Math::ClampVector(thisSnakePosition, PoolBounds);
-				if ((thisSnakePosition - targetSnakePosition).LengthSquared() < SnakeSize * SnakeSize 
+				if ((targetSnakePosition - thisSnakePosition).LengthSquared() < SnakeSize * SnakeSize 
 					&& NextIndices[targetSnakeIndex] == INDEX_NONE
 					&& !IsSameSnake(thisSnakeIndex, targetSnakeIndex))
 				{
@@ -447,13 +443,12 @@ void SnakePool::MoveSnakes(float deltaSeconds)
 				int targetSnakeIndex = PrevIndices[thisSnakeIndex];
 				const Vector3f& targetSnakePosition = SnakePositions[targetSnakeIndex];
 				
-				Vector3f fromTarget = thisSnakePosition - targetSnakePosition;
+				Vector3f fromTarget = targetSnakePosition - thisSnakePosition;
+				thisSnakeDirection = fromTarget.GetNormalized();
 				if (fromTarget.LengthSquared() > SnakeSize * SnakeSize)
 				{
-					Vector3f directionTargetToThis = fromTarget.GetNormalized();
-					Vector3f offsetTargetToThis = directionTargetToThis * SnakeSize;
+					Vector3f offsetTargetToThis = -thisSnakeDirection * SnakeSize;
 					thisSnakePosition = targetSnakePosition + offsetTargetToThis;
-					thisSnakeDirection = directionTargetToThis;
 				}
 				break;
 			}
@@ -477,8 +472,8 @@ void SnakePool::UpdateRenderingResources()
 		ShaderTypes::InstanceData& instanceData = SnakePrimitives.GetInstance(thisSnakeIndex);
 		instanceData.WorldPosition = SnakePositions[thisSnakeIndex];
 		instanceData.Quaternion = Quaternion::FromDirection(SnakeDirections[thisSnakeIndex]);
-		instanceData.UniformScale = ConnectedSnakeCount >= SnakeCount - 1 ? size // boiling
-			: SnakeStatuses[thisSnakeIndex] != SnakeStatus::Connected ? 2.f : 1.f;
+		instanceData.UniformScale = SnakeStatuses[thisSnakeIndex] != SnakeStatus::Connected ? 2.f
+			: ConnectedSnakeCount >= SnakeCount - 1 ? size : 1.f;
 	}
 	SnakePrimitives.SetCustomData(SnakeColors.data(), ByteSize(SnakeColors));
 }

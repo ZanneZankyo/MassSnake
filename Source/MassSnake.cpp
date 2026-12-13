@@ -200,27 +200,14 @@ void SnakePool::InitRenderingResources()
 	graphicsPipelineDesc.PixelShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Pixel);
 	graphicsPipelineDesc.Name = spvFilePath + spvFilePath;
 	graphicsPipelineDesc.DynamicStates.DepthStates = RHIDepthStates::ForOpaqueDraw();
-	
-	const std::vector<Vector3f> cubeVertices = {
-		{-0.5f, -0.5f, -0.5f},
-		{ 0.5f, -0.5f, -0.5f},
-		{ 0.5f,  0.5f, -0.5f},
-		{-0.5f,  0.5f, -0.5f},
-		{-0.5f, -0.5f,  0.5f},
-		{ 0.5f, -0.5f,  0.5f},
-		{ 0.5f,  0.5f,  0.5f},
-		{-0.5f,  0.5f,  0.5f}
-	};
-	const std::vector<uint32> cubeIndices = {
-		0, 4, 7, 0, 7, 3, // -X
-		1, 2, 6, 1, 6, 5, // +X
-		0, 1, 5, 0, 5, 4, // -Y
-		3, 7, 6, 3, 6, 2, // +Y
-		0, 3, 2, 0, 2, 1, // -Z
-		4, 5, 6, 4, 6, 7  // +Z
+
+	const std::vector<uint32> cubeIndices = 
+	{
+		0, 1, 2, 0, 2, 3, // +X
+		0, 3, 4, 0, 4, 5, // +Y
+		0, 5, 6, 0, 6, 1  // +Z
 	};
 	
-	SnakePrimitives.SetVertices(cubeVertices);
 	SnakePrimitives.SetIndices(cubeIndices);
 	SnakePrimitives.SetGraphicsPipeline(graphicsPipelineDesc);
 	
@@ -235,7 +222,8 @@ void SnakePool::InitRenderingResources()
 	graphicsPipelineDesc.VertexShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Vertex);
 	graphicsPipelineDesc.PixelShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Pixel);
 	graphicsPipelineDesc.Name = spvFilePath + spvFilePath;
-	const std::vector<uint32> particleIndices = {
+	const std::vector<uint32> particleIndices = 
+	{
 		0, 1, 2, 0, 2, 3, // +X
 		0, 3, 4, 0, 4, 5, // +Y
 		0, 5, 6, 0, 6, 1  // +Z

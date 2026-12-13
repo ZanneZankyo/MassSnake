@@ -31,8 +31,8 @@ public:
 	Vector2i GetGridCoords(const Vector3f& position) const;
 	int GetCellIndex(const Vector2i& gridCoords) const;
 	int GetCellIndex(const Vector3f& position) const;
-	int GetSnakeHeadIndex(int snakeIndex);
-	bool IsSameSnake(const int snakeIndexA, const int snakeIndexB);
+	int GetSnakeHeadIndex(int snakeIndex) const;
+	bool IsSameSnake(const int snakeIndexA, const int snakeIndexB) const;
 private:
 	void Initialize();
 	void InitEntities();
@@ -69,14 +69,14 @@ private:
 	FreeCamera Camera;
 
 	// Pool properties
-	int SnakeCount = 0;
-	int PoolSizeX = 0;
-	int PoolSizeY = 0;
-	int PoolHeight = 0;
+	uint32 SnakeCount = 0;
+	uint32 PoolSizeX = 0;
+	uint32 PoolSizeY = 0;
+	uint32 PoolHeight = 0;
 	AABB3f PoolBounds;
 	float SnakeSpeed = 1.f;
 	float SnakeSize = 1.f;
-	int ConnectedSnakeCount = 0;
+	uint32 ConnectedSnakeCount = 0;
 	
 	// Cell properties
 	float CellSize = 0;

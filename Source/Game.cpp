@@ -31,6 +31,16 @@ void Game::Initialize()
 	Time::Initialize();
 	
 	Input::SetCursorPosition(Input::GetScreenCenter());
+	Input::ShowMouseCursor(false);
+	Input::RegisterOnGainFocusCallback([]()
+	{
+		Input::ShowMouseCursor(false);
+		Input::SetCursorPosition(Input::GetScreenCenter());
+	});
+	Input::RegisterOnLostFocusCallback([]()
+	{
+		Input::ShowMouseCursor(true);
+	});
 }
 
 void Game::Update()

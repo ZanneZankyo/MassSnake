@@ -4,9 +4,14 @@
     <ClCompile Include="Source\main.cpp" />
     <ClCompile Include="Source\Game.cpp" />
     <ClCompile Include="Source\MassSnake.cpp" />
+    <ClCompile Include="Source\SnakeLightGrid.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\Game.h" />
     <ClInclude Include="Source\MassSnake.h" />
+    <ClInclude Include="Source\SnakeLightGrid.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Shaders\SnakeLightGrid.slangh" />
   </ItemGroup>
 </Project>

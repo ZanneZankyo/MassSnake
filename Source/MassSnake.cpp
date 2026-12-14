@@ -49,8 +49,6 @@ void SnakePool::Update(float deltaSeconds)
 	{
 		Camera.Update(deltaSeconds);
 	}
-
-	UpdateRenderingResources();
 }
 
 void SnakePool::Render()
@@ -59,7 +57,10 @@ void SnakePool::Render()
 	Renderer::GetInstance()->RegisterRenderCommand([this](Renderer& renderer, RHICommandBuffer& commandBuffer)
 	{
 		renderer.DrawPrimitiveInstanced(FloorPrimitives);
-		renderer.DrawPrimitiveInstanced(SnakePrimitives);
+		// Keep each grid and the instance positions it indexes in the same in-flight frame.
+		InstancedPrimitive& snakes = SnakePrimitives[renderer.GetFrameIndex()];
+		UpdateRenderingResources(snakes);
+		renderer.DrawPrimitiveInstanced(snakes);
 	});
 	tarrain.Render();
 }
@@ -212,13 +213,16 @@ void SnakePool::InitRenderingResources()
 		2, 3, 5, 2, 6, 3  // +Z
 	};
 	
-	SnakePrimitives.SetIndices(cubeIndices);
-	SnakePrimitives.SetGraphicsPipeline(graphicsPipelineDesc);
-	
-	SnakePrimitives.Reserve(SnakeCount);
-	for (const Vector3f& position : SnakePositions)
+	LightGrid.Initialize(PoolBounds, SnakeCount);
+	for (InstancedPrimitive& snakes : SnakePrimitives)
 	{
-		SnakePrimitives.AddInstance(position, XAxis, SnakeSize);
+		snakes.SetIndices(cubeIndices);
+		snakes.SetGraphicsPipeline(graphicsPipelineDesc);
+		snakes.Reserve(SnakeCount);
+		for (const Vector3f& position : SnakePositions)
+		{
+			snakes.AddInstance(position, XAxis, SnakeSize);
+		}
 	}
 	
 	// Particles
@@ -470,20 +474,21 @@ void SnakePool::MoveSnakes(float deltaSeconds)
 	}
 }
 
-void SnakePool::UpdateRenderingResources()
+void SnakePool::UpdateRenderingResources(InstancedPrimitive& snakes)
 {
 	float time = Time::GetTime();
 	float fraction = std::fmod(time, 1.f);
 	float size = std::powf(1.f - fraction, 5.f) * 2.f + 1.f;
 	for (uint32 thisSnakeIndex = 0; thisSnakeIndex < SnakeCount; ++thisSnakeIndex)
 	{
-		ShaderTypes::InstanceData& instanceData = SnakePrimitives.GetInstance(thisSnakeIndex);
+		ShaderTypes::InstanceData& instanceData = snakes.GetInstance(thisSnakeIndex);
 		instanceData.WorldPosition = SnakePositions[thisSnakeIndex];
 		instanceData.Quaternion = Quaternion::FromDirection(SnakeDirections[thisSnakeIndex]);
 		instanceData.UniformScale = SnakeStatuses[thisSnakeIndex] != SnakeStatus::Connected ? 2.f
 			: AllSnakesMerged() ? size : 1.f;
 	}
-	SnakePrimitives.SetCustomData(SnakeColors.data(), ByteSize(SnakeColors));
+	const auto lighting = LightGrid.Build(SnakePositions, HeadIndices, NextIndices, SnakeColors);
+	snakes.SetCustomData(lighting.data(), ByteSize(lighting));
 }
 
 void MassSnake::Initialize()

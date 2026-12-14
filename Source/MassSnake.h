@@ -1,9 +1,11 @@
 #pragma once
 
+#include <array>
 #include <vector>
 
 #include "EngineCore.h"
-#include "Tarrain.h"
+#include "SnakeLightGrid.h"
+#include "Terrain.h"
 #include "Engine/Camera.h"
 #include "Math/Color.h"
 #include "Math/Vector.h"
@@ -46,7 +48,7 @@ private:
 	void SpreadColor(int fromIndex, int toIndex, bool spreadImmediately = false);
 	void ConnectSnake(int thisSnakeIndex, int targetSnakeIndex);
 	void MoveSnakes(float deltaSeconds);
-	void UpdateRenderingResources();
+	void UpdateRenderingResources(InstancedPrimitive& snakes);
 	Vector3f RandomPoolPosition() const;
 	void Explosion();
 private:
@@ -69,7 +71,8 @@ private:
 	Terrain tarrain;
 	
 	// Render data
-	InstancedPrimitive SnakePrimitives;
+	SnakeLightGrid LightGrid;
+	std::array<InstancedPrimitive, MAX_FRAMES_IN_FLIGHT> SnakePrimitives;
 	InstancedPrimitive FloorPrimitives;
 	UniquePtr<ParticleEmitter> Emitter;
 	FreeCamera Camera;

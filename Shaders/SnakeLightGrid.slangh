@@ -1,0 +1,23 @@
+#ifndef SNAKE_LIGHT_GRID_H
+#define SNAKE_LIGHT_GRID_H
+
+#include "ShaderTypes.slangh"
+
+SLANG_NAMESPACE_BEGIN
+
+static const float SnakeLightRadius = 20.f;
+static const float SnakeLightCellSize = 5.f;
+
+// Snake custom data: header, RGB + emissive mask per instance, cell starts, head indices.
+// Both offsets are in bytes. Cell starts are relative indices into the head list.
+SLANG_PUBLIC struct SnakeLightGridHeader
+{
+    float3 Origin;
+    uint CellStartOffset;
+    int3 Dimensions;
+    uint LightIndexOffset;
+};
+
+SLANG_NAMESPACE_END
+
+#endif // SNAKE_LIGHT_GRID_H

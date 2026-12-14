@@ -22,10 +22,12 @@
     <ClCompile Include="Source\Game.cpp" />
     <ClCompile Include="Source\main.cpp" />
     <ClCompile Include="Source\MassSnake.cpp" />
+    <ClCompile Include="Source\Terrain.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\Game.h" />
     <ClInclude Include="Source\MassSnake.h" />
+    <ClInclude Include="Source\Terrain.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ZankyoEngine\ZankyoEngine.vcxproj">
@@ -34,6 +36,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Shaders\CubeSnakes.slang" />
+    <Content Include="Shaders\CubeTarrain.slang" />
     <Content Include="Shaders\Snakes.slang" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

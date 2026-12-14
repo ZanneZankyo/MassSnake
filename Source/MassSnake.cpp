@@ -12,8 +12,11 @@
 #include "Renderer/RHI/RHIShaderModule.h"
 
 SnakePool::SnakePool(int snakeCount, int poolSizeX, int poolSizeY, int poolHeight)
-	: SnakeCount(snakeCount), PoolSizeX(poolSizeX), PoolSizeY(poolSizeY), PoolHeight(poolHeight)
+	: SnakeCount(snakeCount), PoolSizeX(poolSizeX), PoolSizeY(poolSizeY)
+	, tarrain(poolSizeX, poolSizeY)
 {
+	PoolHeight = tarrain.GetTarrainHeight();
+	PoolBounds.Min = {0, 0, static_cast<float>(TarrainHeight)};
 	PoolBounds.Max = {static_cast<float>(PoolSizeX), static_cast<float>(PoolSizeY), static_cast<float>(PoolHeight)};
 	SnakeSpeed = static_cast<float>(std::hypot(PoolSizeX, PoolSizeY)) * 0.03f;
 	
@@ -26,12 +29,9 @@ SnakePool::SnakePool(int snakeCount, int poolSizeX, int poolSizeY, int poolHeigh
 	Initialize();
 }
 
-SnakePool::~SnakePool()
-{}
-
 void SnakePool::Update(float deltaSeconds)
 {
-	if (ConnectedSnakeCount < SnakeCount - 1)
+	if (!AllSnakesMerged())
 	{
 		RetargetSnakes();
 		MoveSnakes(deltaSeconds);
@@ -61,6 +61,7 @@ void SnakePool::Render()
 		renderer.DrawPrimitiveInstanced(FloorPrimitives);
 		renderer.DrawPrimitiveInstanced(SnakePrimitives);
 	});
+	tarrain.Render();
 }
 
 bool SnakePool::IsValidGridPosition(const Vector2i& gridPosition) const
@@ -106,6 +107,7 @@ void SnakePool::Initialize()
 		InitEntities();
 		InitGrids();
 		InitRenderingResources();
+		tarrain.Initialize();
 	}
 }
 
@@ -114,7 +116,7 @@ Vector3f SnakePool::RandomPoolPosition() const
 	return {
 		Math::RandomFloat(0.f, static_cast<float>(PoolSizeX)),
 		Math::RandomFloat(0.f, static_cast<float>(PoolSizeY)),
-		Math::RandomFloat(10.f, static_cast<float>(PoolHeight))
+		Math::RandomFloat(static_cast<float>(TarrainHeight), static_cast<float>(PoolHeight))
 	};
 }
 
@@ -177,7 +179,7 @@ void SnakePool::InitEntities()
 
 void SnakePool::InitGrids()
 {
-	CellSize = std::ceilf(std::sqrtf(PoolSizeX * PoolSizeY / static_cast<float>(SnakeCount)));
+	CellSize = 5.f;//std::ceilf(std::sqrtf(PoolSizeX * PoolSizeY / static_cast<float>(SnakeCount)));
 	if (CellSize == 0.f)
 	{
 		CellSize = 1;
@@ -238,11 +240,17 @@ void SnakePool::InitRenderingResources()
 	Emitter->Reserve(SnakeCount * 20);
 	
 	// floor
-	spvFilePath = "Shaders/Engine/InstancedMeshes.spv";
+	GenerateTarrain();
+}
+
+void SnakePool::GenerateTarrain()
+{
+	RHIGraphicsPipelineDesc graphicsPipelineDesc;
+	std::string spvFilePath = "Shaders/Engine/InstancedMeshes.spv";
 	graphicsPipelineDesc.VertexShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Vertex);
 	graphicsPipelineDesc.PixelShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Pixel);
 	graphicsPipelineDesc.Name = spvFilePath + spvFilePath;
-	graphicsPipelineDesc.DynamicStates.CullMode = RHICullMode::Back;
+	graphicsPipelineDesc.DynamicStates.DepthStates = RHIDepthStates::ForOpaqueDraw();
 	
 	const float floorExtentX = static_cast<float>(PoolSizeX) * 1.f;
 	const float floorExtentY = static_cast<float>(PoolSizeY) * 1.f;
@@ -473,7 +481,7 @@ void SnakePool::UpdateRenderingResources()
 		instanceData.WorldPosition = SnakePositions[thisSnakeIndex];
 		instanceData.Quaternion = Quaternion::FromDirection(SnakeDirections[thisSnakeIndex]);
 		instanceData.UniformScale = SnakeStatuses[thisSnakeIndex] != SnakeStatus::Connected ? 2.f
-			: ConnectedSnakeCount >= SnakeCount - 1 ? size : 1.f;
+			: AllSnakesMerged() ? size : 1.f;
 	}
 	SnakePrimitives.SetCustomData(SnakeColors.data(), ByteSize(SnakeColors));
 }

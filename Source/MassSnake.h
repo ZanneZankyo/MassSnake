@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "EngineCore.h"
+#include "Tarrain.h"
 #include "Engine/Camera.h"
 #include "Math/Color.h"
 #include "Math/Vector.h"
@@ -21,8 +22,7 @@ class SnakePool
 {
 public:
 	
-	SnakePool(int snakeCount = 10000, int poolSizeX = 1000, int poolSizeY = 1000, int poolHeight = 50);
-	~SnakePool();
+	SnakePool(int snakeCount = 5000, int poolSizeX = 200, int poolSizeY = 200, int poolHeight = 100);
 	
 	void Update(float deltaSeconds);
 	void Render();
@@ -33,11 +33,14 @@ public:
 	int GetCellIndex(const Vector3f& position) const;
 	int GetSnakeHeadIndex(int snakeIndex) const;
 	bool IsSameSnake(const int snakeIndexA, const int snakeIndexB) const;
+	
+	bool AllSnakesMerged() { return ConnectedSnakeCount >= SnakeCount - 1; };
 private:
 	void Initialize();
 	void InitEntities();
 	void InitGrids();
 	void InitRenderingResources();
+	void GenerateTarrain();
 	void RebuildGrids();
 	void RetargetSnakes();
 	void SpreadColor(int fromIndex, int toIndex, bool spreadImmediately = false);
@@ -62,6 +65,9 @@ private:
 	std::vector<int> PointsInCell;
 	std::vector<int> CellStart;
 	
+	// Tarrain
+	Terrain tarrain;
+	
 	// Render data
 	InstancedPrimitive SnakePrimitives;
 	InstancedPrimitive FloorPrimitives;
@@ -73,6 +79,7 @@ private:
 	uint32 PoolSizeX = 0;
 	uint32 PoolSizeY = 0;
 	uint32 PoolHeight = 0;
+	uint32 TarrainHeight = 10;
 	AABB3f PoolBounds;
 	float SnakeSpeed = 1.f;
 	float SnakeSize = 1.f;

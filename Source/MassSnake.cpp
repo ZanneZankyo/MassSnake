@@ -505,13 +505,11 @@ void MassSnake::Initialize()
 	int poolSizeX = 0;
 	int poolSizeY = 0;
 	int snakeCount = 0;
-	int poolHeight = 0;
 	if (Config::GetInt(poolSizeX, "PoolSizeX") 
 		&& Config::GetInt(poolSizeY, "PoolSizeY")
-		&& Config::GetInt(snakeCount, "SnakeCount")
-		&& Config::GetInt(poolHeight, "PoolHeight"))
+		&& Config::GetInt(snakeCount, "SnakeCount"))
 	{
-		Pool = new SnakePool(snakeCount, poolSizeX, poolSizeY, poolHeight);
+		Pool = new SnakePool(snakeCount, poolSizeX, poolSizeY);
 	}
 	else
 	{

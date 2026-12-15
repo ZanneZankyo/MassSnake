@@ -124,7 +124,7 @@ void Terrain::GenerateTerrain()
         {
             const Vector2f position{static_cast<float>(x), static_cast<float>(y)};
             const float sandNoise = Noise::FractalNoise2D(position, 10, 2, 1.f, 1.f, false, sandSeed);
-            std::cout << "Sand Noise at " << x << ',' << y << ':' << sandNoise << std::endl;
+            //std::cout << "Sand Noise at " << x << ',' << y << ':' << sandNoise << std::endl;
             uint32 sandHeight = static_cast<uint32>(std::ceil(std::clamp(sandNoise, 0.f, 1.f) * sSandHeight));
             if (sandHeight == 0)
             {
@@ -136,7 +136,7 @@ void Terrain::GenerateTerrain()
             }
             
             const float rockNoise = Noise::FractalNoise2D(position, 10, 2, 1.f, 1.f, false, rockSeed);
-            std::cout << "Rock Noise at " << x << ',' << y << ':' << rockNoise << std::endl;
+            //std::cout << "Rock Noise at " << x << ',' << y << ':' << rockNoise << std::endl;
             uint32 rockHeight = static_cast<uint32>(std::ceil(std::clamp(rockNoise, 0.f, 1.f) * TerrainHeight));
             for (uint32 z = 0; z < rockHeight; ++z)
             {

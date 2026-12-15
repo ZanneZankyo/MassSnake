@@ -24,8 +24,9 @@ namespace
 
 SnakePool::SnakePool(int snakeCount, int poolSizeX, int poolSizeY, int poolHeight)
 	: SnakeCount(snakeCount), PoolSizeX(poolSizeX), PoolSizeY(poolSizeY), PoolHeight(poolHeight)
-	, tarrain(poolSizeX, poolSizeY)
+	, terrain(poolSizeX, poolSizeY)
 {
+	TarrainHeight = terrain.GetTerrainHeight();
 	PoolBounds.Min = {0, 0, static_cast<float>(TarrainHeight)};
 	PoolBounds.Max = {static_cast<float>(PoolSizeX), static_cast<float>(PoolSizeY), static_cast<float>(PoolHeight)};
 	SnakeSpeed = static_cast<float>(std::hypot(PoolSizeX, PoolSizeY)) * 0.03f;
@@ -74,32 +75,32 @@ void SnakePool::Render()
 		UpdateRenderingResources(snakes);
 		renderer.DrawPrimitiveInstanced(snakes);
 	});
-	tarrain.Render();
+	terrain.Render();
 }
 
-bool SnakePool::IsValidGridPosition(const Vector2i& gridPosition) const
+bool SnakePool::IsValidGridPosition(const Vector3i& gridPosition) const
 {
 	return 0 <= gridPosition.x && gridPosition.x < GridSizeX
-		&& 0 <= gridPosition.y && gridPosition.y < GridSizeY;
+		&& 0 <= gridPosition.y && gridPosition.y < GridSizeY
+		&& 0 <= gridPosition.z && gridPosition.z < GridSizeZ;
 }
 
-Vector2i SnakePool::GetGridCoords(const Vector3f& position) const
+Vector3i SnakePool::GetGridCoords(const Vector3f& position) const
 {
 	int gridPosX = std::clamp(static_cast<int>(position.x / CellSize), 0, GridSizeX - 1);
 	int gridPosY = std::clamp(static_cast<int>(position.y / CellSize), 0, GridSizeY - 1);
-	return {gridPosX, gridPosY};
+	int gridPosZ = std::clamp(static_cast<int>((position.z - PoolBounds.Min.z) / CellSize), 0, GridSizeZ - 1);
+	return {gridPosX, gridPosY, gridPosZ};
 }
 
-int SnakePool::GetCellIndex(const Vector2i& gridCoords) const
+int SnakePool::GetCellIndex(const Vector3i& gridCoords) const
 {
-	int cellIndex = gridCoords.x + gridCoords.y * GridSizeX;
-	return cellIndex;
+	return gridCoords.x + GridSizeX * (gridCoords.y + GridSizeY * gridCoords.z);
 }
 
 int SnakePool::GetCellIndex(const Vector3f& position) const
 {
-	Vector2i gridCoords = GetGridCoords(position);
-	return GetCellIndex(gridCoords);
+	return GetCellIndex(GetGridCoords(position));
 }
 
 int SnakePool::GetSnakeHeadIndex(int snakeIndex) const
@@ -120,7 +121,7 @@ void SnakePool::Initialize()
 		InitEntities();
 		InitGrids();
 		InitRenderingResources();
-		tarrain.Initialize();
+		terrain.Initialize();
 	}
 }
 
@@ -164,6 +165,7 @@ void SnakePool::InitEntities()
 	for (int i = 0; i < SnakeCount; ++i)
 	{
 		SnakePositions[i] = RandomPoolPosition();
+		Math::ClampVector(SnakePositions[i], PoolBounds);
 	}
 
 	SnakeDirections.resize(SnakeCount);
@@ -192,15 +194,12 @@ void SnakePool::InitEntities()
 
 void SnakePool::InitGrids()
 {
-	CellSize = 5.f;//std::ceilf(std::sqrtf(PoolSizeX * PoolSizeY / static_cast<float>(SnakeCount)));
-	if (CellSize == 0.f)
-	{
-		CellSize = 1;
-	}
+	CellSize = 5.f;
 	SnakeIndicesInCell.resize(SnakeCount, INDEX_NONE);
-	GridSizeX = static_cast<int>(std::ceilf(PoolSizeX/CellSize));
-	GridSizeY = static_cast<int>(std::ceilf(PoolSizeY/CellSize));
-	CellCount = GridSizeX * GridSizeY;
+	GridSizeX = static_cast<int>(std::ceil(PoolSizeX / CellSize));
+	GridSizeY = static_cast<int>(std::ceil(PoolSizeY / CellSize));
+	GridSizeZ = std::max(1, static_cast<int>(std::ceil((PoolBounds.Max.z - PoolBounds.Min.z) / CellSize)));
+	CellCount = GridSizeX * GridSizeY * GridSizeZ;
 	CellStart.resize(CellCount + 1, 0);
 	PointsInCell.resize(CellCount, 0);
 	RebuildGrids();
@@ -340,18 +339,16 @@ void SnakePool::RetargetSnakes()
 		float minDistSquared = std::numeric_limits<float>::max();
 		int minDistSnakeIndex = INDEX_NONE;
 		
-		Vector2i gridCoords = GetGridCoords(SnakePositions[thisSnakeIndex]);
+		const Vector3i startCoords = GetGridCoords(SnakePositions[thisSnakeIndex]);
 		
 		int visitedCells = 0;
-		AABB2i searchRange = {gridCoords, gridCoords};
+		AABB3i searchRange = {startCoords, startCoords};
 		while (minDistSnakeIndex == INDEX_NONE && visitedCells < CellCount)
 		{
-			// Starting from the cell where this snake locates, find nearest snake in cells. 
-			// Expand the search range to all outer surrounding cells of previous range if no target is found.
-			// Stops when all cells are visited.
-			searchRange.ForEachCoordsOnEdge([this, thisSnakeIndex, &minDistSnakeIndex, &minDistSquared, &visitedCells](int gridCoordX, int gridCoordY)
+			// Search successive shells until one contains an eligible target or every cell has been visited.
+			searchRange.ForEachCoordsOnEdge([this, thisSnakeIndex, &minDistSnakeIndex, &minDistSquared, &visitedCells](int x, int y, int z)
 			{
-				Vector2i gridCoords = {gridCoordX, gridCoordY};
+				const Vector3i gridCoords = {x, y, z};
 				if (IsValidGridPosition(gridCoords))
 				{
 					int cellIndex = GetCellIndex(gridCoords);
@@ -375,8 +372,8 @@ void SnakePool::RetargetSnakes()
 					++visitedCells;
 				}
 			});
-			searchRange.Max += {1,1};
-			searchRange.Min -= {1,1};
+			searchRange.Max += {1, 1, 1};
+			searchRange.Min -= {1, 1, 1};
 		}
 		if (minDistSnakeIndex != INDEX_NONE)
 		{
@@ -508,11 +505,13 @@ void MassSnake::Initialize()
 	int poolSizeX = 0;
 	int poolSizeY = 0;
 	int snakeCount = 0;
+	int poolHeight = 0;
 	if (Config::GetInt(poolSizeX, "PoolSizeX") 
 		&& Config::GetInt(poolSizeY, "PoolSizeY")
-		&& Config::GetInt(snakeCount, "SnakeCount"))
+		&& Config::GetInt(snakeCount, "SnakeCount")
+		&& Config::GetInt(poolHeight, "PoolHeight"))
 	{
-		Pool = new SnakePool(snakeCount, poolSizeX, poolSizeY);
+		Pool = new SnakePool(snakeCount, poolSizeX, poolSizeY, poolHeight);
 	}
 	else
 	{

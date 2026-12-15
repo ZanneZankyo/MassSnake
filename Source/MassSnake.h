@@ -24,14 +24,14 @@ class SnakePool
 {
 public:
 	
-	SnakePool(int snakeCount = 5000, int poolSizeX = 200, int poolSizeY = 200, int poolHeight = 60);
+	SnakePool(int snakeCount = 5000, int poolSizeX = 200, int poolSizeY = 200, int poolHeight = 100);
 	
 	void Update(float deltaSeconds);
 	void Render();
 	
-	bool IsValidGridPosition(const Vector2i& gridPosition) const;
-	Vector2i GetGridCoords(const Vector3f& position) const;
-	int GetCellIndex(const Vector2i& gridCoords) const;
+	bool IsValidGridPosition(const Vector3i& gridPosition) const;
+	Vector3i GetGridCoords(const Vector3f& position) const;
+	int GetCellIndex(const Vector3i& gridCoords) const;
 	int GetCellIndex(const Vector3f& position) const;
 	int GetSnakeHeadIndex(int snakeIndex) const;
 	bool IsSameSnake(const int snakeIndexA, const int snakeIndexB) const;
@@ -68,7 +68,7 @@ private:
 	std::vector<int> CellStart;
 	
 	// Tarrain
-	Terrain tarrain;
+	Terrain terrain;
 	
 	// Render data
 	SnakeLightGrid LightGrid;
@@ -93,6 +93,7 @@ private:
 	int CellCount = 0;
 	int GridSizeX = 0;
 	int GridSizeY = 0;
+	int GridSizeZ = 0;
 };
 
 class MassSnake

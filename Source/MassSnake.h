@@ -24,7 +24,7 @@ class SnakePool
 {
 public:
 	
-	SnakePool(int snakeCount = 5000, int poolSizeX = 200, int poolSizeY = 200, int poolHeight = 100);
+	SnakePool(int snakeCount = 5000, int poolSizeX = 200, int poolSizeY = 200, int poolHeight = 60);
 	
 	void Update(float deltaSeconds);
 	void Render();

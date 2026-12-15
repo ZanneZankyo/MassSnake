@@ -27,7 +27,7 @@ void Game::Run()
 
 void Game::Initialize()
 {
-	Config::SystemStartup("Config.ini");
+	Config::SystemStartup("Configs/Game/MassSnake.ini");
 	
 	Mass.Initialize();
 	

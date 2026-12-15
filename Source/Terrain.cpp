@@ -10,7 +10,7 @@
 
 namespace
 {
-    constexpr Color4b sSandColor = {218, 205, 175};
+    constexpr Color4b sSandColor = {255, 255, 175};
     constexpr Color4b sRockColor = {32, 32, 32};
     constexpr uint32 sSandHeight = 5;
 

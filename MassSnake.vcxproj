@@ -37,6 +37,7 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <Content Include="Configs\MassSnake.ini" />
     <Content Include="Shaders\CubeParticles.slang" />
     <Content Include="Shaders\CubeSnakes.slang" />
     <Content Include="Shaders\DistanceFog.slangh" />

@@ -21,7 +21,7 @@ public:
     void GenerateTerrain();
     void GenerateMesh();
     void Render();
-    uint32 GetTarrainHeight() const { return TerrainHeight; }
+    uint32 GetTerrainHeight() const { return TerrainHeight; }
     BlockType& GetBlock(uint32 x, uint32 y, uint32 z);
 private:
     uint32 TerrainSizeX;

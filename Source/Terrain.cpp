@@ -10,7 +10,7 @@
 
 namespace
 {
-    constexpr Color4b sSandColor = {255, 255, 175};
+    constexpr Color4b sSandColor = {250, 250, 175};
     constexpr Color4b sRockColor = {32, 32, 32};
     constexpr uint32 sSandHeight = 5;
 
@@ -40,6 +40,9 @@ namespace
 
             // One word per quad. The high byte encodes +X, -X, +Y, -Y, +Z, -Z.
             Color4b color = face.Material == BlockType::Sand ? sSandColor : sRockColor;
+            //color.R += Math::RandomFloat(-1,1) * 5;
+            //color.G += Math::RandomFloat(-1,1) * 5;
+            //color.B += Math::RandomFloat(-1,1) * 5;
             color.A = static_cast<uint8>(2 * axis + face.Negative);
             FaceData.push_back(color.ToData());
         }
@@ -113,22 +116,31 @@ void Terrain::GenerateTerrain()
 {
     std::fill(Blocks.begin(), Blocks.end(), BlockType::Water);
     const double timeStamp = Time::GetTimeStamp();
-    const uint32 seed = static_cast<uint32>((timeStamp - std::trunc(timeStamp)) * 1000.f);
-    const float maxHeight = static_cast<float>(TerrainHeight);
+    const uint32 sandSeed = static_cast<uint32>((timeStamp - std::trunc(timeStamp)) * 1000.f);
+    const uint32 rockSeed = static_cast<uint32>(1.f - (timeStamp - std::trunc(timeStamp)) * 1000.f);
     for (uint32 x = 0; x < TerrainSizeX; ++x)
     {
         for (uint32 y = 0; y < TerrainSizeY; ++y)
         {
             const Vector2f position{static_cast<float>(x), static_cast<float>(y)};
-            const float noise = Noise::FractalNoise2D(position, maxHeight, 8, 1.f, 1.f, true, seed);
-            uint32 height = static_cast<uint32>(std::ceil(std::clamp(noise, 0.f, 1.f) * maxHeight));
-            if (height == 0)
+            const float sandNoise = Noise::FractalNoise2D(position, 10, 2, 1.f, 1.f, false, sandSeed);
+            std::cout << "Sand Noise at " << x << ',' << y << ':' << sandNoise << std::endl;
+            uint32 sandHeight = static_cast<uint32>(std::ceil(std::clamp(sandNoise, 0.f, 1.f) * sSandHeight));
+            if (sandHeight == 0)
             {
-                height = 1;
+                sandHeight = 1;
             }
-            for (uint32 z = 0; z < height; ++z)
+            for (uint32 z = 0; z < sandHeight; ++z)
             {
-                GetBlock(x, y, z) = z < sSandHeight ? BlockType::Sand : BlockType::Rock;
+                GetBlock(x, y, z) = BlockType::Sand;
+            }
+            
+            const float rockNoise = Noise::FractalNoise2D(position, 10, 2, 1.f, 1.f, false, rockSeed);
+            std::cout << "Rock Noise at " << x << ',' << y << ':' << rockNoise << std::endl;
+            uint32 rockHeight = static_cast<uint32>(std::ceil(std::clamp(rockNoise, 0.f, 1.f) * TerrainHeight));
+            for (uint32 z = 0; z < rockHeight; ++z)
+            {
+                GetBlock(x, y, z) = BlockType::Rock;
             }
         }
     }

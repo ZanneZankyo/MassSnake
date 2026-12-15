@@ -2,7 +2,7 @@
 #include "SnakeLightGrid.slangh"
 #include "DistanceFog.slangh"
 
-static const float3 gLightDirection = normalize(float3(-1.f, 1.f, -1.f));
+static const float3 gLightDirection = normalize(float3(-2.f, 1.f, -2.f));
 static const float3 gToLight = -gLightDirection;
 static const float ambientColorScalar = 0.1f;
 static const float headEmission = 1.f;

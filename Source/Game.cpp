@@ -61,8 +61,10 @@ void Game::Update()
 	// End Frame
 	Input::EndFrame();
 	
+#if 0
 	std::cout << std::fixed << std::setprecision(2) << "Prev FrameTime:" << deltaSeconds * 1000.f << "ms,";
 	std::cout << "FPS:" << 1.f / deltaSeconds << std::endl;
+#endif
 }
 
 void Game::Render()

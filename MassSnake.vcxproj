@@ -37,7 +37,9 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <Content Include="Shaders\CubeParticles.slang" />
     <Content Include="Shaders\CubeSnakes.slang" />
+    <Content Include="Shaders\DistanceFog.slangh" />
     <Content Include="Shaders\SnakeLightGrid.slangh" />
     <Content Include="Shaders\CubeTarrain.slang" />
     <Content Include="Shaders\Snakes.slang" />

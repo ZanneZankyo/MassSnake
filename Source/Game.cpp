@@ -2,6 +2,7 @@
 
 #include <iomanip>
 
+#include "Engine/Config.h"
 #include "Engine/Event.h"
 #include "Engine/Input.h"
 #include "Engine/Time.h"
@@ -26,6 +27,8 @@ void Game::Run()
 
 void Game::Initialize()
 {
+	Config::SystemStartup("Config.ini");
+	
 	Mass.Initialize();
 	
 	Time::Initialize();

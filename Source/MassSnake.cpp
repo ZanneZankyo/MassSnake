@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "Engine/Config.h"
 #include "Engine/Event.h"
 #include "Engine/Input.h"
 #include "Math/Math.h"
@@ -11,11 +12,20 @@
 #include "Renderer/RHI/RHICommandBuffer.h"
 #include "Renderer/RHI/RHIShaderModule.h"
 
+namespace
+{
+	constexpr Color4f sFogColor = {
+		0.05168f,
+		0.71042f,
+		0.78103f,
+		1.0f
+	};
+}
+
 SnakePool::SnakePool(int snakeCount, int poolSizeX, int poolSizeY, int poolHeight)
-	: SnakeCount(snakeCount), PoolSizeX(poolSizeX), PoolSizeY(poolSizeY)
+	: SnakeCount(snakeCount), PoolSizeX(poolSizeX), PoolSizeY(poolSizeY), PoolHeight(poolHeight)
 	, tarrain(poolSizeX, poolSizeY)
 {
-	PoolHeight = tarrain.GetTarrainHeight();
 	PoolBounds.Min = {0, 0, static_cast<float>(TarrainHeight)};
 	PoolBounds.Max = {static_cast<float>(PoolSizeX), static_cast<float>(PoolSizeY), static_cast<float>(PoolHeight)};
 	SnakeSpeed = static_cast<float>(std::hypot(PoolSizeX, PoolSizeY)) * 0.03f;
@@ -53,10 +63,12 @@ void SnakePool::Update(float deltaSeconds)
 
 void SnakePool::Render()
 {
-	Renderer::GetInstance()->SetView(Camera);
-	Renderer::GetInstance()->RegisterRenderCommand([this](Renderer& renderer, RHICommandBuffer& commandBuffer)
+	Renderer* renderer = Renderer::GetInstance();
+	renderer->SetClearColor(sFogColor);
+	renderer->SetView(Camera);
+	renderer->RegisterRenderCommand([this](Renderer& renderer, RHICommandBuffer& commandBuffer)
 	{
-		renderer.DrawPrimitiveInstanced(FloorPrimitives);
+		//renderer.DrawPrimitiveInstanced(FloorPrimitives);
 		// Keep each grid and the instance positions it indexes in the same in-flight frame.
 		InstancedPrimitive& snakes = SnakePrimitives[renderer.GetFrameIndex()];
 		UpdateRenderingResources(snakes);
@@ -131,7 +143,7 @@ void SnakePool::Explosion()
 		PrevIndices[snakeIndex] = INDEX_NONE;
 		NextIndices[snakeIndex] = INDEX_NONE;
 		HeadIndices[snakeIndex] = INDEX_NONE;
-		SnakeColors[snakeIndex] = Color4b::RandomColor();
+		SnakeColors[snakeIndex] = Color4b::RandomColor(0.1f);
 		EventSystem::RegisterDelay({
 			.DelaySeconds = 2.f,
 			.Callback = [this]()
@@ -166,7 +178,7 @@ void SnakePool::InitEntities()
 	SnakeColors.resize(SnakeCount);
 	for (uint32 i = 0; i < SnakeCount; ++i)
 	{
-		SnakeColors[i] = Color4b::RandomColor();
+		SnakeColors[i] = Color4b::RandomColor(0.1f);
 	}
 
 	PrevIndices.resize(SnakeCount, INDEX_NONE);
@@ -226,7 +238,7 @@ void SnakePool::InitRenderingResources()
 	}
 	
 	// Particles
-	spvFilePath = "Shaders/Engine/Particle/CubeParticles.spv";
+	spvFilePath = "Shaders/Game/CubeParticles.spv";
 	graphicsPipelineDesc.VertexShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Vertex);
 	graphicsPipelineDesc.PixelShader = RHIShaderModule::GetOrCreate(spvFilePath, RHIShaderType::Pixel);
 	graphicsPipelineDesc.Name = spvFilePath + spvFilePath;
@@ -493,7 +505,20 @@ void SnakePool::UpdateRenderingResources(InstancedPrimitive& snakes)
 
 void MassSnake::Initialize()
 {
-	Pool = new SnakePool();
+	int poolSizeX = 0;
+	int poolSizeY = 0;
+	int snakeCount = 0;
+	if (Config::GetInt(poolSizeX, "PoolSizeX") 
+		&& Config::GetInt(poolSizeY, "PoolSizeY")
+		&& Config::GetInt(snakeCount, "SnakeCount"))
+	{
+		Pool = new SnakePool(snakeCount, poolSizeX, poolSizeY);
+	}
+	else
+	{
+		Pool = new SnakePool();
+	}
+	
 	Time::Initialize();
 }
 

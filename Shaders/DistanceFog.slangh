@@ -1,0 +1,27 @@
+#ifndef SHADER_DISTANCE_FOG_H
+#define SHADER_DISTANCE_FOG_H
+
+#include "ShaderCore.slangh"
+
+// Distance Fog Parameters
+static const float  gFogStartDistance = 26.0f;
+static const float  gFogDensity       = 0.005f;
+static const float  gFogExponentScale = 0.95f;
+static const float3 gFogColor         = float3(0.05168f, 0.71042f, 0.78103f);
+static const float3 gFogChannelWeight = float3(1.0f, 0.94f, 0.94f);
+static const float  gFogNearBlueBoost = 0.042f;
+
+float3 DistanceFog(float3 color, float4 position)
+{
+    float viewDepth = rcp(position.w);
+    
+    float f = max(viewDepth - gFogStartDistance, 0.0f) * gFogDensity;
+    float fog = 1.0f - exp(-gFogExponentScale * f * f);
+    
+    float3 rgb = lerp(color, gFogColor, fog * gFogChannelWeight);
+    rgb.b += gFogNearBlueBoost * (1.0f - fog);
+    
+    return rgb;
+}
+
+#endif

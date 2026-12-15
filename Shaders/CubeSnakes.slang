@@ -1,11 +1,13 @@
 #include "CubeFaces.slangh"
 #include "SnakeLightGrid.slangh"
+#include "DistanceFog.slangh"
 
-static const float3 gToLight = normalize(float3(1.f, -1.f, 1.f));
+static const float3 gLightDirection = normalize(float3(-1.f, 1.f, -1.f));
+static const float3 gToLight = -gLightDirection;
 static const float ambientColorScalar = 0.1f;
-static const float headEmission = 0.4f;
-static const float pointLightIntensity = 0.9f;
-static const float directionalLightIntensity = 0.1f;
+static const float headEmission = 1.f;
+static const float pointLightIntensity = 1.f;
+static const float directionalLightIntensity = 0.4f;
 
 struct VSOutput
 {
@@ -32,8 +34,8 @@ float3 EvaluatePointLights(ByteAddressBuffer buffer, float3 faceCenter, float3 n
     float3 lighting = 0.f;
     for (uint i = range.x; i < range.y; ++i)
     {
-        const uint head = buffer.Load(grid.LightIndexOffset + i * sizeof(uint));
-        const float3 toLight = LoadInstanceData(head).WorldPosition - faceCenter;
+        const uint lightIndex = buffer.Load(grid.LightIndexOffset + i * sizeof(uint));
+        const float3 toLight = LoadInstanceData(lightIndex).WorldPosition - faceCenter;
         const float distanceSquared = dot(toLight, toLight);
         const float projectedDistance = dot(normal, toLight);
         if (distanceSquared >= radiusSquared || projectedDistance <= 0.f)
@@ -41,7 +43,7 @@ float3 EvaluatePointLights(ByteAddressBuffer buffer, float3 faceCenter, float3 n
 
         const float NoL = projectedDistance * rsqrt(max(distanceSquared, 1e-6f));
         const float falloff = 1.f - distanceSquared / radiusSquared;
-        lighting += LoadSnakeColor(buffer, head).rgb * (NoL * falloff * falloff);
+        lighting += LoadSnakeColor(buffer, lightIndex).rgb * (NoL * falloff * falloff);
     }
     return lighting * pointLightIntensity;
 }
@@ -69,5 +71,6 @@ VSOutput MainVS(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_Instance
 [shader("fragment")]
 float4 MainPS(VSOutput vertexInput) : SV_Target
 {
-    return float4(vertexInput.Color, 1.f);
+    float3 postColor = DistanceFog(vertexInput.Color, vertexInput.Position);
+    return float4(postColor, 1.0);
 }
